@@ -1,6 +1,31 @@
 # Handoff — sKey
 
-Aggiornato il 26 ottobre 2026.
+Aggiornato il 1 novembre 2026.
+
+## Ripeti movimento — rilascio web autorizzato il 1 novembre 2026
+
+Nuova voce “Ripeti” nei menu di spese ed entrate dell’autore: storico,
+dettagli per conto/categoria/tag/anagrafica e risultati di un report aperto.
+Apre “Ripeti movimento” con data locale corrente e dati precompilati tramite
+prefill, distinto da initial di modifica. Nessun setData o salvataggio fino
+alla conferma “Salva movimento”; annullamento e ritorno ai dettagli conservati.
+Importo, conto, beneficiario/mittente, categoria, tag, commenti, suddivisioni,
+fondi misti e commissioni inizializzati dalla fonte. Nuovi ID e createdAt al
+salvataggio impediscono sostituzioni dell’originale. Non si riusano snapshot
+familiari, richieste/rimborsi né piani rateali esistenti: una rata ripetuta è
+un movimento indipendente, con possibilità di scegliere nuovamente le rate
+nel modulo. Acquisti per terzi richiedono una nuova selezione del destinatario.
+Nessuna migrazione, modifica Auth o rilascio Apple.
+
+Corretto anche un test di persistenza preesistente: la rata sintetica usava
+una scadenza fissa al 1 novembre 2026, ormai maturata; ora usa una data futura
+rispetto al giorno del test. Nessuna logica di produzione delle rate cambiata.
+Verifiche: 386 test / 46 file, compilazione e lint superati. Chrome/Playwright
+con dati demo a 1280 e 390 pixel: apertura senza scritture, annullamento,
+conferma spesa/entrata, originale conservato, ritorno ai dettagli e Ripeti
+nei report; nessun errore console, overlay o overflow orizzontale. Browser
+plugin assente. Safari/iPhone reale e backend autenticato non collaudati.
+L’utente ha autorizzato commit, push e deploy della sola webapp.
 
 ## Eliminazione tag — rilascio web autorizzato il 29 ottobre 2026
 

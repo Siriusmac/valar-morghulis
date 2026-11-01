@@ -180,6 +180,7 @@ export function GuidePage() {
           <ul>
             <li>Apri un movimento per controllarne conto, autore, categoria, tag, condivisione e parziali.</li>
             <li>Ogni elenco di movimenti — anche quello filtrato per conto, categoria, beneficiario, mittente o tag — offre all’autore modifica ed eliminazione senza dover ritrovare la voce nello storico.</li>
+            <li>Con <strong>Ripeti</strong> nel menu di una tua spesa o entrata apri un nuovo movimento con gli stessi dati e la data di oggi. Puoi correggerlo e confermarlo con “Salva movimento”; con “Annulla” non viene registrato nulla. La ripetizione di una rata crea un movimento indipendente dal piano originale.</li>
             <li>Dopo la modifica si torna all’elenco dal quale si era aperto il movimento; saldi, statistiche e dati familiari vengono ricalcolati.</li>
             <li>Su smartphone usa lo scorrimento da destra verso sinistra; su desktop le azioni restano visibili.</li>
             <li>Eliminando la prima rata puoi rimuovere l’intero piano; le modifiche alle anagrafiche raggiungono anche le rate future.</li>

@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MovementForm } from './MovementForm'
 import { defaultData, users } from '../lib/seed'
 import { accountBalance } from '../lib/calculations'
-import { saveMovementData } from '../lib/movements'
+import { repeatMovementDraft, saveMovementData } from '../lib/movements'
+import { todayISO } from '../lib/format'
 import { materializeDuePayments } from '../lib/scheduled'
 
 afterEach(() => {
@@ -16,6 +17,39 @@ afterEach(() => {
 const chooseExpense = () => fireEvent.click(screen.getByRole('button', { name: 'Spesa' }))
 
 describe('MovementForm', () => {
+  it('opens a repeated expense as an editable new movement and saves only after confirmation', () => {
+    const data = structuredClone(defaultData)
+    const source = { ...data.movements[0], comments: 'Commento da ripetere', tagId: 'casa-2026', date: '2020-01-01' }
+    const onSave = vi.fn()
+    render(<MovementForm data={data} user={users[0]} prefill={repeatMovementDraft(source)} onSave={onSave} onCancel={vi.fn()} onDelete={vi.fn()} />)
+    expect((screen.getByLabelText('Importo') as HTMLInputElement).value).toBe('30')
+    expect((screen.getByLabelText('Data') as HTMLInputElement).value).toBe(todayISO())
+    expect((screen.getByLabelText('Descrizione') as HTMLInputElement).value).toBe(source.description)
+    expect((screen.getByLabelText('Commenti') as HTMLInputElement).value).toBe(source.comments)
+    expect(screen.queryByRole('button', { name: 'Elimina movimento' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Salva modifiche' })).toBeNull()
+    expect(onSave).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Importo'), { target: { value: '35' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salva movimento' }))
+    expect(onSave).toHaveBeenCalledOnce()
+    const saved = onSave.mock.calls[0][0]
+    expect(saved).toMatchObject({ amount: 35, accountId: source.accountId, categoryId: source.categoryId, beneficiaryId: source.beneficiaryId, tagId: 'casa-2026', comments: source.comments, date: todayISO() })
+    expect(saved.id).not.toBe(source.id)
+    const updated = saveMovementData(data, saved, onSave.mock.calls[0][1])
+    expect(updated.movements).toHaveLength(data.movements.length + 1)
+    expect(updated.movements.find((item) => item.id === source.id)).toEqual(data.movements[0])
+  })
+
+  it('cancels a repeated income without saving and keeps its sender prefilled', () => {
+    const source = defaultData.movements.find((item) => item.type === 'income')!
+    const onSave = vi.fn(), onCancel = vi.fn()
+    render(<MovementForm data={defaultData} user={users[0]} prefill={repeatMovementDraft(source)} onSave={onSave} onCancel={onCancel} />)
+    expect((screen.getByLabelText('Mittente') as HTMLInputElement).value).toBe('Datore di lavoro')
+    fireEvent.click(screen.getByRole('button', { name: 'Annulla' }))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
   it('offers the four simplified choices only for a new movement', () => {
     const onSelectTransfer = vi.fn()
     const data = structuredClone(defaultData)

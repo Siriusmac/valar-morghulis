@@ -10,6 +10,7 @@ interface Props {
   movements: Movement[]
   user?: User
   onEdit?: (movement: Movement) => void
+  onRepeat?: (movement: Movement) => void
   onDelete?: (id: string) => void
   onRequestDelete?: (movement: Movement) => void
   onEditTransfer?: (transfer: Transfer) => void
@@ -22,7 +23,7 @@ interface Props {
   movementAmount?: (movement: Movement) => number
 }
 
-export function MovementList({ data, movements, user, onEdit, onDelete, onRequestDelete, onEditTransfer, onDeleteTransfer, compact = false, sharedAmountsOnly = false, transfers = [], transferAmount, accountId, movementAmount }: Props) {
+export function MovementList({ data, movements, user, onEdit, onRepeat, onDelete, onRequestDelete, onEditTransfer, onDeleteTransfer, compact = false, sharedAmountsOnly = false, transfers = [], transferAmount, accountId, movementAmount }: Props) {
   const hasActions = Boolean((onEdit && (onDelete || onRequestDelete)) || (onEditTransfer && onDeleteTransfer))
   const entries = [
     ...movements.map((movement) => ({ kind: 'movement' as const, date: movement.date, movement })),
@@ -85,7 +86,7 @@ export function MovementList({ data, movements, user, onEdit, onDelete, onReques
         <span className={`scope-label ${hasSharedPortion ? 'scope-label--shared' : ''}`}>{hasSharedPortion ? <Share2 /> : <LockKeyhole />}{isMixed ? 'Misto' : hasSharedPortion ? 'Condiviso' : 'Personale'}</span>
         <time>{formatDate(movement.date)}</time>
         <strong className={`movement-row__amount movement-row__amount--${movement.type}`} title={sharedAmountsOnly ? 'Quota condivisa del movimento' : undefined}>{movement.type === 'income' ? '+' : '−'}{formatMoney(displayedAmount)}</strong>
-        {onEdit && (onDelete || onRequestDelete) ? <div className="row-actions"><ActionMenu label={`Azioni per ${movement.description}`} items={[{ label: 'Modifica', disabled: !canEdit, onSelect: () => canEdit && onEdit(movement) }, { label: 'Elimina', danger: true, disabled: !canEdit, onSelect: () => {
+        {onEdit && (onDelete || onRequestDelete) ? <div className="row-actions"><ActionMenu label={`Azioni per ${movement.description}`} items={[{ label: 'Modifica', disabled: !canEdit, onSelect: () => canEdit && onEdit(movement) }, ...(onRepeat ? [{ label: 'Ripeti', disabled: !canEdit, onSelect: () => canEdit && onRepeat(movement) }] : []), { label: 'Elimina', danger: true, disabled: !canEdit, onSelect: () => {
           if (!canEdit) return
           if (onRequestDelete) onRequestDelete(movement)
           else if (onDelete && confirm(movement.installmentPlanId && movement.installmentNumber === 1 ? 'Eliminare questo acquisto e tutte le rate collegate?' : 'Eliminare questo movimento?')) onDelete(movement.id)

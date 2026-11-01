@@ -109,3 +109,19 @@ describe('MovementList account activity', () => {
     expect((within(row).getByRole('menuitem', { name: 'Elimina' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
+
+
+it('offers Ripeti only for the author and passes the original movement without saving it', () => {
+  const movement = defaultData.movements[0]
+  const onRepeat = vi.fn(), onEdit = vi.fn(), onDelete = vi.fn()
+  const { unmount } = render(<MovementList data={defaultData} movements={[movement]} user={users[0]} onEdit={onEdit} onDelete={onDelete} onRepeat={onRepeat} />)
+  fireEvent.click(screen.getByRole('button', { name: `Azioni per ${movement.description}` }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Ripeti' }))
+  expect(onRepeat).toHaveBeenCalledExactlyOnceWith(movement)
+  expect(onEdit).not.toHaveBeenCalled()
+  expect(onDelete).not.toHaveBeenCalled()
+  unmount()
+  render(<MovementList data={defaultData} movements={[movement]} user={users[1]} onEdit={onEdit} onDelete={onDelete} onRepeat={onRepeat} />)
+  fireEvent.click(screen.getByRole('button', { name: `Azioni per ${movement.description}` }))
+  expect((screen.getByRole('menuitem', { name: 'Ripeti' }) as HTMLButtonElement).disabled).toBe(true)
+})

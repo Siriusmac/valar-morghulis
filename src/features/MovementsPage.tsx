@@ -11,12 +11,13 @@ interface Props {
   data: AppData
   user: User
   onEdit: (movement: Movement) => void
+  onRepeat?: (movement: Movement) => void
   onDelete: (id: string) => void
   onEditTransfer: (transfer: Transfer) => void
   onDeleteTransfer: (id: string) => void
 }
 
-export function MovementsPage({ data, user, onEdit, onDelete, onEditTransfer, onDeleteTransfer }: Props) {
+export function MovementsPage({ data, user, onEdit, onRepeat, onDelete, onEditTransfer, onDeleteTransfer }: Props) {
   const [section, setSection] = useState<'expense' | 'income' | 'shared' | 'transfer'>('expense')
   const [month, setMonth] = useState(() => todayISO().slice(0, 7))
   const [query, setQuery] = useState('')
@@ -62,7 +63,7 @@ export function MovementsPage({ data, user, onEdit, onDelete, onEditTransfer, on
     {section === 'transfer'
       ? <section className="transfer-summary"><span><ArrowLeftRight /></span><div><small>Fondi spostati nel mese</small><strong>{formatMoney(transferList.reduce((sum, transfer) => sum + transfer.amount, 0))}</strong></div></section>
       : section === 'shared' ? <div className="shared-donuts"><DonutChart title="Spese condivise" data={chartExpense} tone="expense" compact /><DonutChart title="Entrate condivise" data={chartIncome} tone="income" compact /></div> : <DonutChart title={section === 'expense' ? 'Spese per categoria' : 'Entrate per categoria'} data={section === 'expense' ? chartExpense : chartIncome} tone={section} />}
-    <section className="movements-ledger"><div className="section-title-row"><div><h2>Movimenti</h2><p>{resultCount} {resultCount === 1 ? 'risultato' : 'risultati'} nel mese{section === 'shared' ? ' · importi condivisi' : ''}</p></div><label className="search-field"><Search /><input placeholder={section === 'transfer' ? 'Cerca giro fondi o conto' : 'Cerca movimento o tag'} value={query} onChange={(e) => setQuery(e.target.value)} /></label></div>{section === 'transfer' ? <TransferList data={data} transfers={transferList} user={user} onEdit={onEditTransfer} onDelete={onDeleteTransfer} /> : <MovementList data={data} movements={list} user={user} onEdit={onEdit} onDelete={onDelete} sharedAmountsOnly={section === 'shared'} />}</section>
+    <section className="movements-ledger"><div className="section-title-row"><div><h2>Movimenti</h2><p>{resultCount} {resultCount === 1 ? 'risultato' : 'risultati'} nel mese{section === 'shared' ? ' · importi condivisi' : ''}</p></div><label className="search-field"><Search /><input placeholder={section === 'transfer' ? 'Cerca giro fondi o conto' : 'Cerca movimento o tag'} value={query} onChange={(e) => setQuery(e.target.value)} /></label></div>{section === 'transfer' ? <TransferList data={data} transfers={transferList} user={user} onEdit={onEditTransfer} onDelete={onDeleteTransfer} /> : <MovementList data={data} movements={list} user={user} onEdit={onEdit} onRepeat={onRepeat} onDelete={onDelete} sharedAmountsOnly={section === 'shared'} />}</section>
   </div>
 }
 

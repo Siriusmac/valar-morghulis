@@ -31,6 +31,7 @@ interface Props {
   onCancel: () => void
   onDelete?: (id: string) => void
   initial?: Movement
+  prefill?: Movement
   personalOnly?: boolean
   initialType?: MovementType
   initialComposerType?: ComposerType
@@ -119,18 +120,19 @@ function installmentPlanDraft(data: AppData, initial?: Movement) {
   }
 }
 
-export function MovementForm({ data, user, memberCount = 2, familyName = 'Famiglia attiva', onSave, onCancel, onDelete, initial, personalOnly = false, initialType, initialComposerType, defaultAccountId, onSelectTransfer, contacts = [], members = [], onCommissionedPurchase, onRequireBankInstitution }: Props) {
+export function MovementForm({ data, user, memberCount = 2, familyName = 'Famiglia attiva', onSave, onCancel, onDelete, initial, prefill, personalOnly = false, initialType, initialComposerType, defaultAccountId, onSelectTransfer, contacts = [], members = [], onCommissionedPurchase, onRequireBankInstitution }: Props) {
+  const template = initial ?? prefill
   const initialPlan = installmentPlanDraft(data, initial)
-  const [composerSelected, setComposerSelected] = useState(Boolean(initial || initialType || initialComposerType))
-  const [type, setType] = useState<MovementType>(initial?.type ?? initialType ?? 'expense')
+  const [composerSelected, setComposerSelected] = useState(Boolean(template || initialType || initialComposerType))
+  const [type, setType] = useState<MovementType>(template?.type ?? initialType ?? 'expense')
   const [romanMode, setRomanMode] = useState(!initial && initialComposerType === 'roman')
   const [romanContactId, setRomanContactId] = useState('')
   const [romanParticipants, setRomanParticipants] = useState<RomanParticipant[]>([])
-  const [amount, setAmount] = useState(initialPlan?.total.toString() ?? initial?.amount.toString() ?? '')
-  const [description, setDescription] = useState(initialPlan?.description ?? initial?.description ?? '')
-  const [comments, setComments] = useState(initial?.comments ?? '')
-  const [date, setDate] = useState(initial?.date ?? todayISO())
-  const [shared, setShared] = useState(personalOnly ? false : initial?.shared ?? (initial ? false : true))
+  const [amount, setAmount] = useState(initialPlan?.total.toString() ?? template?.amount.toString() ?? '')
+  const [description, setDescription] = useState(initialPlan?.description ?? template?.description ?? '')
+  const [comments, setComments] = useState(template?.comments ?? '')
+  const [date, setDate] = useState(template?.date ?? todayISO())
+  const [shared, setShared] = useState(personalOnly ? false : template?.shared ?? (initial ? false : true))
   const personalAccounts = useMemo(() => data.accounts.filter((item) => item.scope === 'personal' && item.ownerId === user.id), [data.accounts, user.id])
   const familyAccounts = useMemo(() => data.accounts.filter((item) => item.scope === 'family'), [data.accounts])
   const availableAccounts = useMemo(() => [...personalAccounts, ...familyAccounts], [personalAccounts, familyAccounts])
@@ -138,51 +140,51 @@ export function MovementForm({ data, user, memberCount = 2, familyName = 'Famigl
   const defaultAccount = !initial && defaultAccountId && availableAccounts.some((account) => account.id === defaultAccountId)
     ? defaultAccountId
     : type === 'income' && !initial ? personalAccounts[0]?.id : availableAccounts[0]?.id
-  const initialPrimaryAccountId = initial?.welfarePrimary ? initial.welfareAccountId : initial?.accountId
+  const initialPrimaryAccountId = template?.welfarePrimary ? template.welfareAccountId : template?.accountId
   const welfareAccounts = useMemo(() => personalAccounts.filter((item) => item.type === 'welfare'), [personalAccounts])
   const initialSelectedAccountId = initialPrimaryAccountId ?? defaultAccount ?? ''
   const initialSelectedAccount = data.accounts.find((item) => item.id === initialSelectedAccountId)
   const [accountId, setAccountId] = useState(initialSelectedAccountId)
-  const [useWelfare, setUseWelfare] = useState(Boolean(initial?.welfareAccountId && initial.welfareAmount))
-  const [welfareAccountId, setWelfareAccountId] = useState(initial?.welfarePrimary
-    ? initial.accountId
-    : initial?.welfareAccountId
+  const [useWelfare, setUseWelfare] = useState(Boolean(template?.welfareAccountId && template.welfareAmount))
+  const [welfareAccountId, setWelfareAccountId] = useState(template?.welfarePrimary
+    ? template.accountId
+    : template?.welfareAccountId
       ?? (initialSelectedAccount?.type === 'paypal'
         ? personalAccounts.find((item) => item.id !== initialSelectedAccountId)?.id
         : initialSelectedAccount?.type === 'welfare'
           ? personalAccounts.find((item) => item.type !== 'welfare')?.id
           : welfareAccounts[0]?.id)
       ?? '')
-  const [welfareAmount, setWelfareAmount] = useState(initial?.welfarePrimary
-    ? Math.max(0, initial.amount - (initial.welfareAmount ?? 0)).toString()
-    : initial?.welfareAmount?.toString() ?? '')
-  const [bankFeesEnabled, setBankFeesEnabled] = useState(Boolean(initial?.bankFeeAmount))
-  const [bankingOperationType, setBankingOperationType] = useState<BankingOperationType>(initial?.bankingOperationType ?? 'bank_transfer')
-  const [bankFeeAmount, setBankFeeAmount] = useState(initial?.bankFeeAmount?.toString() ?? '')
+  const [welfareAmount, setWelfareAmount] = useState(template?.welfarePrimary
+    ? Math.max(0, template.amount - (template.welfareAmount ?? 0)).toString()
+    : template?.welfareAmount?.toString() ?? '')
+  const [bankFeesEnabled, setBankFeesEnabled] = useState(Boolean(template?.bankFeeAmount))
+  const [bankingOperationType, setBankingOperationType] = useState<BankingOperationType>(template?.bankingOperationType ?? 'bank_transfer')
+  const [bankFeeAmount, setBankFeeAmount] = useState(template?.bankFeeAmount?.toString() ?? '')
   const initialAccount = data.accounts.find((item) => item.id === (initialPrimaryAccountId ?? defaultAccount))
   const [affectsAccountBalance, setAffectsAccountBalance] = useState(
-    initial?.affectsAccountBalance ?? !(initialAccount?.openingBalanceDate && (initial?.date ?? todayISO()) < initialAccount.openingBalanceDate),
+    template?.affectsAccountBalance ?? !(initialAccount?.openingBalanceDate && (template?.date ?? todayISO()) < initialAccount.openingBalanceDate),
   )
   const categories = data.categories.filter((item) => item.movementType === type && ((!personalOnly && item.scope === 'family') || item.ownerId === user.id))
   const beneficiaries = data.beneficiaries.filter((item) => !item.id.startsWith('beneficiary-user-') && ((!personalOnly && item.scope === 'family') || item.ownerId === user.id))
   const senders = data.senders.filter((item) => (!personalOnly && item.scope === 'family') || item.ownerId === user.id)
   const tags = data.tags.filter((item) => (!personalOnly && item.scope === 'family') || item.ownerId === user.id)
-  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? '')
-  const [categoryQuery, setCategoryQuery] = useState(() => data.categories.find((item) => item.id === initial?.categoryId)?.name ?? '')
-  const [beneficiaryId, setBeneficiaryId] = useState(initial?.beneficiaryId ?? '')
-  const [beneficiaryQuery, setBeneficiaryQuery] = useState(() => data.beneficiaries.find((item) => item.id === initial?.beneficiaryId)?.name ?? '')
-  const [senderId, setSenderId] = useState(initial?.senderId ?? '')
-  const [senderQuery, setSenderQuery] = useState(() => data.senders.find((item) => item.id === initial?.senderId)?.name ?? '')
-  const [tagQueries, setTagQueries] = useState(() => initialTagQueries(initial ?? {}, data))
-  const [splitsEnabled, setSplitsEnabled] = useState(Boolean(initial?.splits?.length))
-  const [splits, setSplits] = useState<SplitDraft[]>(() => (initialPlan?.splits ?? initial?.splits ?? []).map((item) => ({
+  const [categoryId, setCategoryId] = useState(template?.categoryId ?? '')
+  const [categoryQuery, setCategoryQuery] = useState(() => data.categories.find((item) => item.id === template?.categoryId)?.name ?? '')
+  const [beneficiaryId, setBeneficiaryId] = useState(template?.beneficiaryId ?? '')
+  const [beneficiaryQuery, setBeneficiaryQuery] = useState(() => data.beneficiaries.find((item) => item.id === template?.beneficiaryId)?.name ?? '')
+  const [senderId, setSenderId] = useState(template?.senderId ?? '')
+  const [senderQuery, setSenderQuery] = useState(() => data.senders.find((item) => item.id === template?.senderId)?.name ?? '')
+  const [tagQueries, setTagQueries] = useState(() => initialTagQueries(template ?? {}, data))
+  const [splitsEnabled, setSplitsEnabled] = useState(Boolean(template?.splits?.length))
+  const [splits, setSplits] = useState<SplitDraft[]>(() => (initialPlan?.splits ?? template?.splits ?? []).map((item) => ({
     ...item,
     amount: item.amount.toString(),
     categoryQuery: data.categories.find((category) => category.id === item.categoryId)?.name ?? '',
     beneficiaryQuery: data.beneficiaries.find((beneficiary) => beneficiary.id === item.beneficiaryId)?.name ?? '',
     tagQueries: initialTagQueries(item, data),
-    description: item.description ?? initialPlan?.description ?? initial?.description ?? '',
-    comments: item.comments ?? initial?.comments ?? '',
+    description: item.description ?? initialPlan?.description ?? template?.description ?? '',
+    comments: item.comments ?? template?.comments ?? '',
     commissioned: Boolean(item.commissionedPurchaseId),
     reimbursement: false,
     commissionedRecipientId: '',

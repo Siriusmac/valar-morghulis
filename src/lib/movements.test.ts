@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { accountBalance, sharedBalance } from './calculations'
-import { deleteMovementData, saveMovementData } from './movements'
+import { deleteMovementData, repeatMovementDraft, saveMovementData } from './movements'
+import { todayISO } from './format'
 import { defaultData } from './seed'
 
 describe('movement mutations', () => {
@@ -90,5 +91,33 @@ describe('movement mutations', () => {
         }),
       ]),
     )
+  })
+})
+
+
+describe('repeat movement drafts', () => {
+  it('copies expense and income data with today’s date and independent identities', () => {
+    for (const source of [defaultData.movements[0], defaultData.movements.find((item) => item.type === 'income')!]) {
+      const draft = repeatMovementDraft(source)
+      expect(draft).toMatchObject({ amount: source.amount, type: source.type, accountId: source.accountId, description: source.description, categoryId: source.categoryId, beneficiaryId: source.beneficiaryId, senderId: source.senderId, shared: source.shared, date: todayISO() })
+      expect(draft.id).not.toBe(source.id)
+      expect(draft.createdAt).not.toBe(source.createdAt)
+      const updated = saveMovementData(structuredClone(defaultData), draft, {})
+      expect(updated.movements).toHaveLength(defaultData.movements.length + 1)
+      expect(updated.movements.find((item) => item.id === source.id)).toEqual(source)
+    }
+  })
+
+  it('does not reuse a plan, membership, purchase or split identity', () => {
+    const source = { ...defaultData.movements[0], installmentPlanId: 'old-plan', installmentNumber: 1, installmentCount: 3, sharedSettlementAmount: 90, familyMemberIds: ['old-member'], commissionedPurchaseId: 'old-purchase', paidByUserId: 'other', excludeFromReports: true, tagIds: ['one', 'two'], welfareAccountId: 'welfare', welfareAmount: 5, bankFeeAmount: 1, comments: 'Nota', splits: [{ id: 'old-split', amount: 30, categoryId: 'alimentari', shared: true, commissionedPurchaseId: 'old-split-purchase', tagIds: ['one'] }] }
+    const draft = repeatMovementDraft(source)
+    expect(draft).toMatchObject({ comments: 'Nota', welfareAmount: 5, bankFeeAmount: 1, tagIds: ['one', 'two'] })
+    for (const key of ['installmentPlanId', 'installmentNumber', 'installmentCount', 'sharedSettlementAmount', 'commissionedPurchaseId', 'paidByUserId', 'familyMemberIds', 'excludeFromReports']) expect(draft).not.toHaveProperty(key)
+    expect(draft.splits![0].id).not.toBe('old-split')
+    expect(draft.splits![0]).not.toHaveProperty('commissionedPurchaseId')
+    draft.tagIds!.push('three')
+    draft.splits![0].tagIds!.push('two')
+    expect(source.tagIds).toEqual(['one', 'two'])
+    expect(source.splits[0].tagIds).toEqual(['one'])
   })
 })

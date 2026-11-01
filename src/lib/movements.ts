@@ -1,3 +1,4 @@
+import { makeId, todayISO } from './format'
 import type { AppData, Beneficiary, Category, Movement, ScheduledPayment, Sender, Tag } from '../types'
 
 export interface MovementAdditions {
@@ -112,4 +113,40 @@ function replaceMovementAndRemoveDuplicates(
     replaced = true
     return [replacement]
   })
+}
+
+
+/** A new editable draft, without any link to the original settlement or plan. */
+export function repeatMovementDraft(source: Movement): Movement {
+  return {
+    id: makeId('movement'),
+    type: source.type,
+    authorId: source.authorId,
+    memberId: source.memberId,
+    amount: source.amount,
+    date: todayISO(),
+    description: source.installmentPlanId ? stripInstallmentSuffix(source.description) : source.description,
+    categoryId: source.categoryId,
+    beneficiaryId: source.beneficiaryId,
+    senderId: source.senderId,
+    accountId: source.accountId,
+    welfareAccountId: source.welfareAccountId,
+    welfareAmount: source.welfareAmount,
+    welfarePrimary: source.welfarePrimary,
+    bankFeeAmount: source.bankFeeAmount,
+    bankFeeCategoryId: source.bankFeeCategoryId,
+    bankingOperationType: source.bankingOperationType,
+    tagId: source.tagId,
+    tagIds: source.tagIds ? [...source.tagIds] : undefined,
+    comments: source.comments,
+    shared: source.shared,
+    affectsAccountBalance: source.affectsAccountBalance,
+    splits: source.splits?.map((split) => ({
+      id: makeId('split'), amount: split.amount, categoryId: split.categoryId,
+      description: split.description, comments: split.comments,
+      beneficiaryId: split.beneficiaryId, tagId: split.tagId,
+      tagIds: split.tagIds ? [...split.tagIds] : undefined, shared: split.shared,
+    })),
+    createdAt: new Date().toISOString(),
+  }
 }

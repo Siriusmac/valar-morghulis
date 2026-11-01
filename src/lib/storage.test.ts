@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { addMonthsISO, todayISO } from './format'
 import { createStarterData } from './seed'
 import { hasMeaningfulUserData, hydrateData, loadData, mergeAppData, mergeConcurrentPendingAppData, mergePendingAppData } from './storage'
 import type { Account, Movement } from '../types'
@@ -134,7 +135,7 @@ describe('persistenza dei dati operativi', () => {
     const fallback = createStarterData('user-1', [sharedAccount])
     const scheduledPayment = {
       id: 'installment-2', planId: 'plan-1', authorId: 'user-1', memberId: 'user-1',
-      amount: 50, totalAmount: 100, dueDate: '2026-11-01', description: 'Acquisto a rate',
+      amount: 50, totalAmount: 100, dueDate: addMonthsISO(todayISO(), 1), description: 'Acquisto a rate',
       categoryId: 'alimentari', beneficiaryId: 'negozio', accountId: 'user-1-cash',
       shared: false, installmentNumber: 2, installmentCount: 2, status: 'scheduled' as const,
     }

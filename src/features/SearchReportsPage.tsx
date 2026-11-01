@@ -13,6 +13,7 @@ interface Props {
   onSaveReport: (report: SearchReport) => void
   onDeleteReport: (reportId: string) => void
   onEditMovement: (movement: Movement) => void
+  onRepeatMovement?: (movement: Movement) => void
   onDeleteMovement: (movementId: string) => void
 }
 
@@ -34,7 +35,7 @@ function blankFilters(data: AppData, user: User): SearchReportFilters {
   return { query: '', ...initialDateRange(data, user), movementType: 'all' }
 }
 
-export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, onEditMovement, onDeleteMovement }: Props) {
+export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, onEditMovement, onRepeatMovement, onDeleteMovement }: Props) {
   const [filters, setFilters] = useState<SearchReportFilters>(() => blankFilters(data, user))
   const [searchedFilters, setSearchedFilters] = useState<SearchReportFilters>()
   const [reportFilters, setReportFilters] = useState<SearchReportFilters>()
@@ -172,7 +173,7 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
         <MonthlyExpenseColumns monthly={monthly} max={maxMonthly} />
         <div className="search-report-movements">
           <div className="movement-detail-summary"><span>Totale movimenti elencati <strong>{formatMoney(movementTotal)}</strong></span><span><strong>{reportResults.length}</strong> {reportResults.length === 1 ? 'movimento' : 'movimenti'}</span></div>
-          <MovementList data={data} movements={reportResults} user={user} compact onEdit={onEditMovement} onRequestDelete={setMovementToDelete} movementAmount={(movement) => searchReportMovementAmount(movement, deferredReportFilters)} />
+          <MovementList data={data} movements={reportResults} user={user} compact onEdit={onEditMovement} onRepeat={onRepeatMovement} onRequestDelete={setMovementToDelete} movementAmount={(movement) => searchReportMovementAmount(movement, deferredReportFilters)} />
         </div>
         <div className="search-report-save"><label><span>Nome del report</span><input value={reportName} onChange={(event) => setReportName(event.target.value)} placeholder="Es. Spese casa 2026" /></label><button type="button" className="button button--primary" onClick={saveReport} disabled={!reportName.trim()}><Bookmark />{editingId ? 'Salva modifiche' : 'Salva report'}</button></div>
       </> : null}

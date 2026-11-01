@@ -70,6 +70,7 @@ configurare una riserva su un altro dispositivo sicuro. Limiti e collaudi in
 - sezione “Rimborsi e prestiti” con viste “Attesi” e “Dovuti” separate;
 - prestiti tra membri della famiglia con conferma del beneficiario, capitale residuo sempre visibile e restituzioni parziali confermate singolarmente in denaro, tramite acquisto o compensando un credito familiare disponibile;
 - acquisti per conto terzi presenti anche in “Rimborsi e prestiti”: il destinatario conferma e cataloga l’acquisto, poi emette il rimborso scegliendo il conto di origine; il pagante registra l’entrata soltanto dopo avere confermato l’incasso e scelto il conto di destinazione;
+- comando “Ripeti” nei menu di spese ed entrate, anche nei dettagli e nei report: apre un nuovo movimento precompilato con la data corrente, modificabile e da confermare prima del salvataggio;
 - modifica consentita solo all'autore del movimento;
 - creazione della famiglia, conto condiviso facoltativo e inviti email ai membri;
 - scelta esplicita tra accettazione e rifiuto dell’invito; nelle impostazioni gli amministratori vedono membri, possono ritirare o reinviare gli inviti in attesa, reinviare quelli scaduti e rimuovere quelli rifiutati;
