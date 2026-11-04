@@ -1,5 +1,6 @@
 import { Building2, Check, ChevronRight, CreditCard, Eye, Landmark, LockKeyhole, Plus, Send, Share2, Tag as TagIcon, Trash2, WalletCards } from 'lucide-react'
 import { useState } from 'react'
+import { Modal } from '../components/Modal'
 import { ActionMenu } from '../components/ActionMenu'
 import { CreatableLookup } from '../components/CreatableLookup'
 import { DonutChart } from '../components/DonutChart'
@@ -394,10 +395,13 @@ export function TagsPage({ data, user, personalOnly = false, onAdd, onUpdate, on
   )
   return <DirectoryPage title="Tag" subtitle="Misura il costo o il risultato di progetti ed eventi." addLabel="Nuovo tag" showForm={showForm} setShowForm={setShowForm}>
     {showForm ? <InlineForm title="Nuovo tag" onSubmit={submit} onCancel={() => setShowForm(false)}><label>Nome<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Es. Vacanza a Parigi" autoFocus /></label><ScopeSelect value={scope} onChange={setScope} personalOnly={personalOnly} /></InlineForm> : null}
-    {deletingTag ? <form className="directory-delete-form" onSubmit={(event) => { event.preventDefault(); onDelete(deletingTag.id); setDeletingId('') }}>
-      <div><strong>Elimina {deletingTag.name}</strong><p>Il tag verrà rimosso dai movimenti, dai parziali, dalle rate e dalle ricorrenze, insieme alla sua riga di riepilogo. I movimenti e gli altri tag saranno conservati.</p><p>I report salvati che filtrano questo tag non mostreranno risultati finché non ne modifichi il filtro.</p></div>
-      <div><button type="button" className="button button--ghost" onClick={() => setDeletingId('')}>Annulla</button><button type="submit" className="button button--danger"><Trash2 />Elimina</button></div>
-    </form> : null}
+    {deletingTag ? <Modal title={`Elimina ${deletingTag.name}`} onClose={() => setDeletingId('')}>
+      <form className="tag-delete-confirmation" onSubmit={(event) => { event.preventDefault(); onDelete(deletingTag.id); setDeletingId('') }}>
+        <p>Il tag verrà rimosso dai movimenti, dai parziali, dalle rate e dalle ricorrenze, insieme alla sua riga di riepilogo. I movimenti e gli altri tag saranno conservati.</p>
+        <p>I report salvati che filtrano questo tag non mostreranno risultati finché non ne modifichi il filtro.</p>
+        <div className="tag-delete-confirmation__actions"><button type="button" className="button button--ghost" onClick={() => setDeletingId('')}>Annulla</button><button type="submit" className="button button--danger"><Trash2 />Elimina</button></div>
+      </form>
+    </Modal> : null}
     <div className="tag-report-toolbar"><div><h2>Righe di riepilogo</h2><p>I tag restano sempre disponibili nei nuovi movimenti.</p></div><button className="button button--ghost" onClick={() => setShowReportForm(true)}><Plus />Aggiungi riepilogo</button></div>
     <div className="directory-grid">{tags.map((tag) => <article className="directory-selectable" key={tag.id} tabIndex={0} onClick={() => editingId !== tag.id && showTagMovements(tag)} onKeyDown={(event) => { if ((event.key === 'Enter' || event.key === ' ') && editingId !== tag.id) showTagMovements(tag) }}>
       <span className="directory-icon"><TagIcon /></span>

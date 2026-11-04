@@ -1,6 +1,23 @@
 # Handoff — sKey
 
-Aggiornato il 1 novembre 2026.
+Aggiornato il 4 novembre 2026.
+
+## Conferma eliminazione tag fuori schermo — rilascio web autorizzato il 4 novembre 2026
+
+Segnalazione utente: scegliendo “Elimina” non compare alcuna conferma.
+Riprodotto con 80 tag sintetici e scelta dell’ultimo dopo lo scorrimento:
+il riquadro inline viene inserito in cima alla pagina e resta fuori viewport
+(y -1687 a 1280px, y -6292 a 390px). Il test precedente con due tag non copriva
+questo caso. Ora usa il componente Modal esistente, con titolo del tag,
+focus nella finestra, Annulla, chiusura con Esc e conferma Elimina visibili.
+Nessuna variazione alla cancellazione dei dati o alla sincronizzazione.
+Verifiche: 20 test mirati (ManagementPages e Modal), build, lint e diff-check
+superati; Chrome/Playwright a 1280 e 390px con 80 tag sintetici: conferma
+visibile dopo lo scorrimento, annullamento, Esc, cancellazione e reload,
+importi conservati e nessun errore console/overlay. Plugin Browser assente;
+nessuna prova su Safari/iPhone reale o cancellazione di dati di produzione.
+L’utente ha autorizzato commit, push e deploy della correzione web;
+nessun tag reale cancellato durante i collaudi.
 
 ## Ripeti movimento — rilascio web autorizzato il 1 novembre 2026
 
