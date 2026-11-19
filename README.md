@@ -62,7 +62,7 @@ configurare una riserva su un altro dispositivo sicuro. Limiti e collaudi in
 - righe di riepilogo della pagina Tag configurabili senza nascondere i tag dai movimenti;
 - tag eliminabili con conferma dal menu a tre puntini: si rimuovono i collegamenti da movimenti, parziali, rate e ricorrenze e il relativo riepilogo, conservando importi, storico e altri tag;
 - pagina “Ricerca e report” per impostare descrizione o commenti, intervallo di date, tipo, beneficiario o mittente, categoria e tag e avviare esplicitamente la ricerca; risultati e comando di creazione compaiono soltanto dopo “Cerca”, quindi il report mensile mostra totale ed elenco dei movimenti, consente di modificarli o eliminarli soltanto dal report oppure dall’intero storico, e può essere salvato, riaperto, modificato o eliminato;
-- spese in 3 o 5 rate, anche suddivise in più categorie, con prima rata immediata, anteprima delle scadenze modificabili e pagamenti successivi programmati;
+- spese in 3, 5, 6 o 12 rate, anche suddivise in più categorie, con prima rata immediata, anteprima delle scadenze modificabili e pagamenti successivi programmati;
 - modifica di un piano rateale basata sull'importo totale dell'acquisto, con la stessa struttura della creazione e conservazione di categorie, acquisti per conto terzi e date delle rate;
 - conto di addebito modificabile per ogni singola rata futura dal menu “Cambia conto”, conservando gli altri pagamenti e la scelta individuale nelle successive modifiche del piano;
 - saldo familiare calcolato subito sull'intero acquisto condiviso, senza duplicarlo nelle rate future;

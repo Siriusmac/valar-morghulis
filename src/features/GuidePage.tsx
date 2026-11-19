@@ -245,7 +245,7 @@ export function GuidePage() {
             <li>Da <strong>Ricorrenze e rate</strong> puoi creare anche spese ed entrate ricorrenti, indicando importo orientativo, frequenza, conto, categoria, beneficiario o mittente e prossima scadenza.</li>
             <li>Tre giorni prima della scadenza compare una notifica in Bacheca. La ricorrenza apre il normale modulo del movimento: puoi correggere importo, data e altri dettagli e soltanto la conferma aggiorna saldi, budget e report.</li>
             <li>Le ricorrenze possono essere modificate, sospese, riattivate, saltate per una singola scadenza o eliminate; i movimenti già registrati restano invariati.</li>
-            <li>Sono disponibili piani in 3 o 5 rate e un intermediario personalizzabile.</li>
+            <li>Sono disponibili piani in 3, 5, 6 o 12 rate e un intermediario personalizzabile.</li>
             <li>Il pagamento a rate non viene proposto quando il conto principale è Contanti o Wellfare, né quando la spesa usa due conti, incluso un pagamento PayPal con conto collegato.</li>
             <li>Le scadenze future diventano automaticamente movimenti alla data prevista.</li>
             <li>Gli arrotondamenti vengono distribuiti senza perdere centesimi.</li>

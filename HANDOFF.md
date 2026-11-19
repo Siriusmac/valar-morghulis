@@ -1,6 +1,21 @@
 # Handoff — sKey
 
-Aggiornato il 4 novembre 2026.
+Aggiornato il 19 novembre 2026.
+
+## Piani da 6 e 12 rate — rilascio web autorizzato il 19 novembre 2026
+
+Aggiunte le scelte 6 e 12 al selettore Numero di rate, conservando 3 e 5.
+Il calcolo e il formato dei dati supportano già un numero variabile di rate;
+nessuna migrazione o variazione al client Apple. Guida web e lista funzioni
+README aggiornate; la documentazione specifica Apple resta a 3/5 rate.
+43 test mirati (MovementForm e GuidePage), build, lint e diff-check superati.
+Prima del rilascio: intera suite di 388 test / 46 file e gate cloud superati.
+Nuovi test verificano 6/12 rate, totale 90,01 euro esatto ai centesimi, scadenza
+mensile a fine mese incluso il 29 febbraio e riapertura del piano in modifica.
+Chrome/Playwright con dati demo a 1280 e 390px: selezione di 6/12 rate,
+anteprima di 5/11 scadenze e annullamento riusciti; nessun errore console o
+overlay. Plugin Browser assente; Safari/iPhone reale non collaudati.
+L’utente ha autorizzato commit, push e deploy della sola webapp.
 
 ## Conferma eliminazione tag fuori schermo — rilascio web autorizzato il 4 novembre 2026
 
