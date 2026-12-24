@@ -4,6 +4,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { toggleAppearance } from '../lib/appearance'
+import { observePageMotion } from './pageMotion'
 import { Brand } from './Brand'
 import type { CloudSyncStatus } from '../lib/cloudSync'
 import type { PageId, User } from '../types'
@@ -129,7 +130,7 @@ export function AppShell({ children, page, user, mobilePages, onMobilePagesChang
           <button type="button" className="theme-toggle" aria-label="Cambia aspetto" title="Cambia aspetto" onClick={toggleAppearance}><Moon /><Sun /></button>
           <button className="button button--primary topbar__action" onClick={onAddMovement}><Plus /> <span>Aggiungi movimento</span></button>
         </header>
-        <div className="page-content" id={contentId} tabIndex={-1}>
+        <div ref={observePageMotion} className="page-content" id={contentId} tabIndex={-1}>
           <MobileNavigation.Provider value={onMobilePagesChange ? { choices, selected, save: onMobilePagesChange } : null}>
             {children}
           </MobileNavigation.Provider>

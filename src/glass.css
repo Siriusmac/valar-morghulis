@@ -75,12 +75,13 @@
   :root .sidebar { --sidebar-opacity: 82%; }
   :root .sidebar :is(.nav-item, .profile-mini) { border-radius: 28px; }
 }
-:root .nav-item[aria-current=page], :root .bottom-nav__item[aria-current=page] {
+:root :is(.nav-item, .profile-mini, .bottom-nav__item)[aria-current=page] {
+  color: var(--accent);
   background: var(--glass-light), var(--accent-soft);
   box-shadow: var(--glass-shadow);
   border-radius: 28px;
 }
-:root .nav-item[aria-current=page]::before { display: none; }
+:root .profile-mini[aria-current=page] .avatar { background: var(--glass-base); }
 @media (max-width: 720px) {
   :root .topbar { padding-block: 9px; }
   :root .bottom-nav {

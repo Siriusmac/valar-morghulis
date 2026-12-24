@@ -86,33 +86,35 @@ export function SecurityMethods({ api }: { api?: AuthSecurityApi }) {
       </ul>
       <p>Una sola app compatibile è sufficiente: non è necessario installarle entrambe. Dopo l’installazione, torna qui per aggiungere l’account sKey e confermare il codice.</p>
     </div>
-    {!api ? <p>La configurazione dei metodi aggiuntivi sarà disponibile dopo l’attivazione del servizio.</p> : <>
-      {loading ? <p role="status">Verifica dei metodi di sicurezza…</p> : null}
-      {!pending && !removingId && current?.status ? <>
-        <h3>Autenticatore</h3>
-        <p>{factors.length ? 'Protezione attiva. Conserva l’accesso al tuo autenticatore; puoi aggiungerne un altro come riserva.' : 'Non attivo: l’attivazione è una tua scelta.'}</p>
-        {factors.length === 1 ? <p className="settings-card__note" role="note"><strong>Un solo autenticatore configurato.</strong> Per evitare di restare bloccato se perdi il telefono, aggiungine uno di riserva su un altro dispositivo sicuro. È facoltativo.</p> : null}
-        {factors.map((factor) => <div className="security-method-row" key={factor.id}><span>{factor.name}</span><button className="button button--ghost" disabled={busy} onClick={() => { setRemovingId(factor.id); setCode(''); setError(''); setMessage('') }}>Disattiva {factor.name}</button></div>)}
-        {api.enrollmentEnabled ? <button className="button button--secondary" disabled={busy} onClick={() => void run(async () => { setPending(await api.enroll()); setCode('') })}>{factors.length ? 'Aggiungi un altro autenticatore' : 'Attiva autenticatore'}</button> : <p>Attivazione in preparazione: prima è necessario completare la configurazione di sicurezza sul server.</p>}
-        {api.passkeysEnabled ? <>
-          <h3>Passkey</h3><p>Accesso rapido senza digitare la password. Conserva anche il metodo di accesso con password.</p>
-          <p>La passkey usa il sistema del dispositivo, come Face ID, Touch ID o PIN. L’autenticatore genera invece codici temporanei: sono due metodi distinti. Se attivi l’autenticatore, il secondo passaggio viene richiesto anche dopo l’accesso con passkey.</p>
-          {current.passkeysError ? <><p role="alert" className="form-message form-message--error">{current.passkeysError}</p><button className="button button--ghost" disabled={busy} onClick={() => void run(load)}>Riprova caricamento passkey</button></> : <>
-            {passkeys.map((key) => <div className="security-method-row" key={key.id}><span>{key.name}</span><button className="button button--ghost" disabled={busy} onClick={() => { if (window.confirm(`Eliminare la passkey “${key.name}”? Potrai ancora accedere con password e, se attivo, autenticatore.`)) void run(async () => { await api.removePasskey(key.id); await load(); setMessage('Passkey eliminata.') }) }}>Elimina passkey {key.name}</button></div>)}
-            <button className="button button--secondary" disabled={busy} onClick={() => void run(async () => { await api.registerPasskey(); await load(); setMessage('Passkey aggiunta.') }, 'Procedura passkey non completata o elenco non aggiornato. Riprova e controlla le passkey elencate; puoi continuare a usare gli altri metodi di accesso.')}>Aggiungi passkey</button>
-          </>}
+    <div className="security-controls">
+      {!api ? <p>La configurazione dei metodi aggiuntivi sarà disponibile dopo l’attivazione del servizio.</p> : <>
+        {loading ? <p role="status">Verifica dei metodi di sicurezza…</p> : null}
+        {!pending && !removingId && current?.status ? <>
+          <h3>Autenticatore</h3>
+          <p>{factors.length ? 'Protezione attiva. Conserva l’accesso al tuo autenticatore; puoi aggiungerne un altro come riserva.' : 'Non attivo: l’attivazione è una tua scelta.'}</p>
+          {factors.length === 1 ? <p className="settings-card__note" role="note"><strong>Un solo autenticatore configurato.</strong> Per evitare di restare bloccato se perdi il telefono, aggiungine uno di riserva su un altro dispositivo sicuro. È facoltativo.</p> : null}
+          {factors.map((factor) => <div className="security-method-row" key={factor.id}><span>{factor.name}</span><button className="button button--ghost" disabled={busy} onClick={() => { setRemovingId(factor.id); setCode(''); setError(''); setMessage('') }}>Disattiva {factor.name}</button></div>)}
+          {api.enrollmentEnabled ? <button className="button button--secondary" disabled={busy} onClick={() => void run(async () => { setPending(await api.enroll()); setCode('') })}>{factors.length ? 'Aggiungi un altro autenticatore' : 'Attiva autenticatore'}</button> : <p>Attivazione in preparazione: prima è necessario completare la configurazione di sicurezza sul server.</p>}
+          {api.passkeysEnabled ? <>
+            <h3>Passkey</h3><p>Accesso rapido senza digitare la password. Conserva anche il metodo di accesso con password.</p>
+            <p>La passkey usa il sistema del dispositivo, come Face ID, Touch ID o PIN. L’autenticatore genera invece codici temporanei: sono due metodi distinti. Se attivi l’autenticatore, il secondo passaggio viene richiesto anche dopo l’accesso con passkey.</p>
+            {current.passkeysError ? <><p role="alert" className="form-message form-message--error">{current.passkeysError}</p><button className="button button--ghost" disabled={busy} onClick={() => void run(load)}>Riprova caricamento passkey</button></> : <>
+              {passkeys.map((key) => <div className="security-method-row" key={key.id}><span>{key.name}</span><button className="button button--ghost" disabled={busy} onClick={() => { if (window.confirm(`Eliminare la passkey “${key.name}”? Potrai ancora accedere con password e, se attivo, autenticatore.`)) void run(async () => { await api.removePasskey(key.id); await load(); setMessage('Passkey eliminata.') }) }}>Elimina passkey {key.name}</button></div>)}
+              <button className="button button--secondary" disabled={busy} onClick={() => void run(async () => { await api.registerPasskey(); await load(); setMessage('Passkey aggiunta.') }, 'Procedura passkey non completata o elenco non aggiornato. Riprova e controlla le passkey elencate; puoi continuare a usare gli altri metodi di accesso.')}>Aggiungi passkey</button>
+            </>}
+          </> : null}
         </> : null}
-      </> : null}
-      {pending || removingId ? <form className="security-method-form" onSubmit={(event) => void verify(event)}>
-        {pending ? <><h3>Configura l’autenticatore</h3><ol><li>Apri un’app di autenticazione compatibile con codici TOTP e scegli di aggiungere un account.</li><li>Scansiona questo QR code. Se stai usando lo stesso telefono, usa l’inserimento manuale con la chiave qui sotto.</li><li>Inserisci il codice a 6 cifre mostrato dall’app. La protezione si attiva soltanto dopo la conferma.</li></ol><img className="security-qr" src={qr} alt="QR code personale per configurare l’autenticatore sKey" /><details><summary>Mostra chiave per inserimento manuale</summary><code className="security-secret">{pending.secret}</code></details><p>Non condividere il QR code o la chiave e non inviarli all’assistenza.</p></> : <><h3>Disattiva autenticatore</h3><p>Inserisci un codice attuale dell’autenticatore da rimuovere. Se è l’ultimo, gli accessi successivi non richiederanno più il secondo passaggio.</p></>}
-        <label>Codice dell’autenticatore<input value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
-        <div className="form-actions"><button className="button button--ghost" type="button" disabled={busy} onClick={() => void run(async () => { if (pending) await api.removeFactor(pending.id); setPending(undefined); setRemovingId(''); setCode('') })}>Annulla</button><button className="button button--primary" disabled={busy || code.length !== 6}>{pending ? 'Conferma attivazione' : 'Conferma disattivazione'}</button></div>
-      </form> : null}
-    </>}
-    <p>Se perdi tutti gli autenticatori, il solo recupero della password non disattiva la protezione.</p>
-    <details><summary>Come evitare di perdere l’accesso</summary><ul><li>Conserva l’accesso alla tua email e al metodo con password, anche se usi una passkey.</li><li>Se attivi l’autenticatore, configura e verifica una riserva prima di cambiare o dismettere il telefono.</li><li>Una passkey non sostituisce il codice quando l’autenticatore è attivo. Reimpostare la password non rimuove questa protezione.</li><li>Non inviare all’assistenza password, codici, QR code o chiavi dell’autenticatore. Non sono disponibili codici di recupero sKey.</li></ul></details>
-    {current?.error ? <><p role="alert" className="form-message form-message--error">{current.error}</p><button className="button button--ghost" disabled={busy} onClick={() => void run(load)}>Riprova caricamento</button></> : null}
-    {error ? <p role="alert" className="form-message form-message--error">{error}</p> : null}
-    {message ? <p role="status" className="form-message form-message--success">{message}</p> : null}
+        {pending || removingId ? <form className="security-method-form" onSubmit={(event) => void verify(event)}>
+          {pending ? <><h3>Configura l’autenticatore</h3><ol><li>Apri un’app di autenticazione compatibile con codici TOTP e scegli di aggiungere un account.</li><li>Scansiona questo QR code. Se stai usando lo stesso telefono, usa l’inserimento manuale con la chiave qui sotto.</li><li>Inserisci il codice a 6 cifre mostrato dall’app. La protezione si attiva soltanto dopo la conferma.</li></ol><img className="security-qr" src={qr} alt="QR code personale per configurare l’autenticatore sKey" /><details><summary>Mostra chiave per inserimento manuale</summary><code className="security-secret">{pending.secret}</code></details><p>Non condividere il QR code o la chiave e non inviarli all’assistenza.</p></> : <><h3>Disattiva autenticatore</h3><p>Inserisci un codice attuale dell’autenticatore da rimuovere. Se è l’ultimo, gli accessi successivi non richiederanno più il secondo passaggio.</p></>}
+          <label>Codice dell’autenticatore<input value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
+          <div className="form-actions"><button className="button button--ghost" type="button" disabled={busy} onClick={() => void run(async () => { if (pending) await api.removeFactor(pending.id); setPending(undefined); setRemovingId(''); setCode('') })}>Annulla</button><button className="button button--primary" disabled={busy || code.length !== 6}>{pending ? 'Conferma attivazione' : 'Conferma disattivazione'}</button></div>
+        </form> : null}
+      </>}
+      <p>Se perdi tutti gli autenticatori, il solo recupero della password non disattiva la protezione.</p>
+      <details><summary>Come evitare di perdere l’accesso</summary><ul><li>Conserva l’accesso alla tua email e al metodo con password, anche se usi una passkey.</li><li>Se attivi l’autenticatore, configura e verifica una riserva prima di cambiare o dismettere il telefono.</li><li>Una passkey non sostituisce il codice quando l’autenticatore è attivo. Reimpostare la password non rimuove questa protezione.</li><li>Non inviare all’assistenza password, codici, QR code o chiavi dell’autenticatore. Non sono disponibili codici di recupero sKey.</li></ul></details>
+      {current?.error ? <><p role="alert" className="form-message form-message--error">{current.error}</p><button className="button button--ghost" disabled={busy} onClick={() => void run(load)}>Riprova caricamento</button></> : null}
+      {error ? <p role="alert" className="form-message form-message--error">{error}</p> : null}
+      {message ? <p role="status" className="form-message form-message--success">{message}</p> : null}
+    </div>
   </section>
 }

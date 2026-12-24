@@ -1,0 +1,55 @@
+@property --ring-start {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes panel-enter {
+  from { opacity: .15; translate: -16px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes grow-column { from { scale: 1 0; } to { scale: 1 1; } }
+@keyframes grow-row { from { scale: 0 1; } to { scale: 1 1; } }
+@keyframes sweep-needle { from { transform: rotate(-90deg); } }
+@keyframes draw-ring {
+  from { --ring-start: 360deg; }
+  to { --ring-start: 0deg; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-enter="panel"] {
+    animation: panel-enter 350ms cubic-bezier(.2,.72,.24,1) var(--enter-delay, 0ms) backwards;
+  }
+  :is(.home-bars, .search-report-chart)[data-enter] i {
+    transform-origin: center bottom;
+    animation: grow-column 560ms cubic-bezier(.22,.75,.22,1) var(--enter-delay, 90ms) backwards;
+  }
+  .member-spending-chart[data-enter] .member-spending-row i > b {
+    transform-origin: left center;
+    animation: grow-row 520ms ease-out var(--enter-delay, 90ms) backwards;
+  }
+  .budget-gauge[data-enter] .budget-gauge__needle {
+    animation: sweep-needle 600ms ease-out 90ms backwards;
+  }
+  /* Keep the centre readable while revealing the ring anticlockwise from noon. */
+  :is(.donut, .budget-alert-donut)[data-enter] {
+    mask-image: radial-gradient(closest-side, black 68%, transparent 69%),
+      conic-gradient(transparent var(--ring-start, 0deg), black var(--ring-start, 0deg));
+    animation: draw-ring 750ms cubic-bezier(.25,.65,.25,1) var(--enter-delay, 90ms) backwards;
+  }
+
+  /* Pause at the first frame until the panel actually reaches the viewport. */
+  [data-enter][data-waiting],
+  :is(.home-bars, .search-report-chart)[data-waiting] i,
+  .member-spending-chart[data-waiting] .member-spending-row i > b,
+  .budget-gauge[data-waiting] .budget-gauge__needle {
+    animation-play-state: paused;
+  }
+  [data-enter="panel"]:focus-within {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+}
+@media print {
+  [data-enter], [data-enter] * { animation: none !important; }
+}

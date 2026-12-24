@@ -59,6 +59,15 @@ function familySession(overrides: Partial<FamilySession> = {}): FamilySession {
 }
 
 describe('AccountSettings', () => {
+  it('raggruppa la scelta della famiglia con la gestione e la creazione', () => {
+    const { container } = render(<AccountSettings user={simone} cloud={familySession()} />)
+    const column = container.querySelectorAll('.settings-column')[1]
+    const switcher = screen.getByRole('heading', { name: 'Le tue famiglie' }).closest('.settings-card')
+    expect(switcher?.parentElement).toBe(column)
+    expect(switcher?.previousElementSibling).toBeTruthy()
+    expect(switcher?.nextElementSibling?.textContent).toContain('Crea un’altra famiglia')
+  })
+
   it('requires administrator confirmation before approving admission', async () => {
     const reviewFamilyAdmission = vi.fn().mockResolvedValue(undefined)
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)

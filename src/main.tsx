@@ -5,6 +5,7 @@ import './styles.css'
 import './theme.css'
 import './features/Dashboard.css'
 import './glass.css'
+import './motion.css'
 import { restoreAppearance } from './lib/appearance'
 
 restoreAppearance()
