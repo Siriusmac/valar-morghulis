@@ -78,6 +78,31 @@ describe('sharedBalance', () => {
     expect(sharedBalance(data, 'simone')).toBe(0)
   })
 
+  it('compensates a family debt with confirmed work without moving money', () => {
+    const data = cleanData()
+    data.movements = [expense('spesa-sostenuta', 'anna', 400, 'anna-bank')]
+    const members = ['simone', 'anna']
+    const balances = () => [
+      accountBalance(data, 'simone-bank'),
+      accountBalance(data, 'anna-bank'),
+      accountMonthlyBalance(data, 'anna-bank', '2026-07'),
+    ]
+    const before = balances()
+    data.reimbursements = [{
+      id: 'work', fromId: 'simone', toId: 'anna', amount: 80, date: '2026-07-18',
+      authorId: 'simone', status: 'pending', workDescription: 'Taglio dell’erba',
+    }]
+
+    expect(sharedBalance(data, 'simone', members)).toBe(-200)
+    expect(reimbursementPlan(data, 'simone', members)[0].suggestedAmount).toBe(120)
+    data.reimbursements[0].status = 'confirmed'
+    expect(sharedBalance(data, 'simone', members)).toBe(-120)
+    expect(sharedBalance(data, 'anna', members)).toBe(120)
+    expect(balances()).toEqual(before)
+    data.reimbursements[0].status = 'cancelled'
+    expect(sharedBalance(data, 'simone', members)).toBe(-200)
+  })
+
   it('counts only half of a reimbursement paid into a shared account', () => {
     const data = cleanData()
     data.reimbursements = [{ id: 'r-family', fromId: 'simone', toId: 'anna', amount: 100, date: '2026-07-18', authorId: 'simone', fromAccountId: 'simone-bank', toAccountId: 'family-bank' }]

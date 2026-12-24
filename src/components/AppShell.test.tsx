@@ -12,17 +12,26 @@ function setMobile(matches: boolean) {
 }
 
 describe('AppShell sidebar', () => {
-  it('rimuove dal focus la sidebar mobile chiusa e la riabilita quando aperta', () => {
+  it('apre il dialogo di navigazione mobile e comunica la pagina corrente', () => {
     setMobile(true)
     const { container } = render(<AppShell page="dashboard" user={users[0]} onPageChange={vi.fn()} onAddMovement={vi.fn()} onLogout={vi.fn()}>Contenuto</AppShell>)
-    const sidebar = container.querySelector('aside')!
-    expect(sidebar.hasAttribute('inert')).toBe(true)
-    expect(sidebar.getAttribute('aria-hidden')).toBe('true')
+    const sidebar = container.querySelector('dialog')!
+    const showModal = sidebar.showModal = vi.fn(() => { sidebar.open = true })
+    const close = sidebar.close = vi.fn(() => {
+      sidebar.open = false
+      sidebar.dispatchEvent(new Event('close'))
+    })
+    const trigger = screen.getByRole('button', { name: 'Apri menu' })
+    expect(sidebar.open).toBe(false)
+    expect(trigger.getAttribute('aria-controls')).toBe(sidebar.id)
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Apri menu' }))
-    expect(sidebar.hasAttribute('inert')).toBe(false)
-    expect(sidebar.hasAttribute('aria-hidden')).toBe(false)
+    fireEvent.click(trigger)
+    expect(showModal).toHaveBeenCalledOnce()
+    expect(sidebar.open).toBe(true)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
     const navigation = screen.getByRole('navigation', { name: 'Navigazione principale' })
+    expect(within(navigation).getByRole('button', { name: 'Bacheca' }).getAttribute('aria-current')).toBe('page')
     expect(within(navigation).getByRole('button', { name: 'Movimenti' })).toBeTruthy()
     expect(within(navigation).getByRole('button', { name: 'Ricorrenze e rate' })).toBeTruthy()
     expect(within(navigation).queryByRole('button', { name: 'Spese ed Entrate' })).toBeNull()
@@ -37,6 +46,10 @@ describe('AppShell sidebar', () => {
     expect(categories.compareDocumentPosition(tags) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(tags.compareDocumentPosition(searchReports) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(searchReports.compareDocumentPosition(beneficiaries) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Chiudi menu' }))
+    expect(close).toHaveBeenCalledOnce()
+    expect(sidebar.open).toBe(false)
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('mantiene navigabile la sidebar desktop chiusa', () => {

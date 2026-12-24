@@ -2,7 +2,7 @@ import {
   BookOpen, Building2, CalendarClock, CheckCircle2, CloudOff, ContactRound, CreditCard, Download, Gauge, HandCoins, LayoutDashboard,
   LoaderCircle, LogOut, Menu, Plus, ReceiptText, RefreshCw, SearchCheck, Tag, Tags, X,
 } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Brand } from './Brand'
 import type { CloudSyncStatus } from '../lib/cloudSync'
 import type { PageId, User } from '../types'
@@ -21,6 +21,7 @@ const items: { id: PageId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'contacts', label: 'Contatti', icon: ContactRound },
   { id: 'guide', label: 'Guida', icon: BookOpen },
 ]
+const mobileQuery = '(max-width: 720px)'
 
 interface Props {
   children: ReactNode
@@ -38,62 +39,94 @@ interface Props {
 
 export function AppShell({ children, page, user, registeredUserCount, contactsEnabled = false, syncStatus, onRetrySync, onDownloadRecovery, onPageChange, onAddMovement, onLogout }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [mobileLayout, setMobileLayout] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 720px)').matches)
+  const [mobileLayout, setMobileLayout] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(mobileQuery).matches)
+  const drawer = useRef<HTMLDialogElement>(null)
+  const pressedBackdrop = useRef(false)
+  const drawerId = useId()
+  const contentId = useId()
   useEffect(() => {
-    const media = window.matchMedia?.('(max-width: 720px)')
+    const media = window.matchMedia?.(mobileQuery)
     if (!media) return
-    const updateLayout = () => setMobileLayout(media.matches)
-    updateLayout()
+    const updateLayout = ({ matches }: MediaQueryListEvent | MediaQueryList) => {
+      if (!matches && drawer.current?.open) {
+        drawer.current.close()
+        setMenuOpen(false)
+      }
+      setMobileLayout(matches)
+    }
+    updateLayout(media)
     media.addEventListener('change', updateLayout)
     return () => media.removeEventListener('change', updateLayout)
   }, [])
   const selectPage = (id: PageId) => {
+    drawer.current?.close()
     onPageChange(id)
-    setMenuOpen(false)
   }
+  const openMenu = () => {
+    if (!drawer.current || drawer.current.open) return
+    pressedBackdrop.current = false
+    drawer.current.showModal()
+    setMenuOpen(true)
+  }
+  const isBackdrop = (event: PointerEvent<HTMLDialogElement>) => {
+    const dialog = event.currentTarget
+    if ('closedBy' in HTMLDialogElement.prototype || event.target !== dialog) return false
+    const { left, right, top, bottom } = dialog.getBoundingClientRect()
+    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom
+  }
+  const navigation = (mobile = false) => <>
+    <div className="sidebar__top">
+      <div className="sidebar__brand">
+        <Brand />
+        {registeredUserCount !== undefined
+          ? <small className="app-usage">{registeredUserCount} utenti stanno utilizzando questa app</small>
+          : null}
+      </div>
+      {mobile ? <button className="icon-button sidebar__close" onClick={() => drawer.current?.close()} aria-label="Chiudi menu" autoFocus><X aria-hidden="true" /></button> : null}
+    </div>
+    <nav className="sidebar__nav" aria-label="Navigazione principale">
+      {items.filter((item) => item.id !== 'contacts' || contactsEnabled).map(({ id, label, icon: Icon }) => (
+        <button key={id} className="nav-item" aria-current={page === id ? 'page' : undefined} aria-label={label} title={label} onClick={() => selectPage(id)}>
+          <Icon aria-hidden="true" /><span>{label}</span>
+        </button>
+      ))}
+    </nav>
+    <div className="sidebar__footer">
+      <button type="button" className="profile-mini" aria-current={page === 'account' ? 'page' : undefined} onClick={() => selectPage('account')} aria-label="Gestisci account e famiglie" title="Gestisci account e famiglie">
+        <span className="avatar">{user.initials}</span>
+        <span><strong>{user.name}</strong><small>{user.email}</small></span>
+      </button>
+      <button className="nav-item" onClick={onLogout} aria-label="Esci" title="Esci"><LogOut aria-hidden="true" /><span>Esci</span></button>
+    </div>
+  </>
 
   return (
     <div className="app-shell">
-      <aside className={`sidebar ${menuOpen ? 'sidebar--open' : ''}`} inert={mobileLayout && !menuOpen ? true : undefined} aria-hidden={mobileLayout && !menuOpen ? true : undefined}>
-        <div className="sidebar__top">
-          <div className="sidebar__brand">
-            <Brand />
-            {registeredUserCount !== undefined
-              ? <small className="app-usage">{registeredUserCount} utenti stanno utilizzando questa app</small>
-              : null}
-          </div>
-          <button className="icon-button sidebar__close" onClick={() => setMenuOpen(false)} aria-label="Chiudi menu"><X /></button>
-        </div>
-        <nav className="sidebar__nav" aria-label="Navigazione principale">
-          {items.filter((item) => item.id !== 'contacts' || contactsEnabled).map(({ id, label, icon: Icon }) => (
-            <button key={id} className={page === id ? 'nav-item nav-item--active' : 'nav-item'} onClick={() => selectPage(id)}>
-              <Icon aria-hidden="true" /><span>{label}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar__footer">
-          <button type="button" className={page === 'account' ? 'profile-mini profile-mini--active' : 'profile-mini'} onClick={() => selectPage('account')} aria-label="Gestisci account e famiglie">
-            <span className="avatar">{user.initials}</span>
-            <span><strong>{user.name}</strong><small>{user.email}</small></span>
-          </button>
-          <button className="nav-item" onClick={onLogout}><LogOut aria-hidden="true" /><span>Esci</span></button>
-        </div>
-      </aside>
-      {menuOpen ? <button className="scrim" onClick={() => setMenuOpen(false)} aria-label="Chiudi menu" /> : null}
+      <a className="skip-link" href={`#${contentId}`}>Vai al contenuto</a>
+      {mobileLayout ? <dialog ref={drawer} id={drawerId} className="sidebar drawer" aria-label="Menu di navigazione" closedby="any"
+        onClose={(event) => setMenuOpen(event.currentTarget.open)}
+        onPointerDown={(event) => { pressedBackdrop.current = isBackdrop(event) }}
+        onPointerUp={(event) => {
+          if (pressedBackdrop.current && isBackdrop(event)) event.currentTarget.close()
+          pressedBackdrop.current = false
+        }}
+      >
+        {navigation(true)}
+      </dialog> : <aside className="sidebar">{navigation()}</aside>}
       <main className="main">
         <header className="topbar">
-          <button className="icon-button menu-button" onClick={() => setMenuOpen(true)} aria-label="Apri menu"><Menu /></button>
+          <button className="icon-button menu-button" onClick={openMenu} aria-label="Apri menu" aria-expanded={menuOpen} aria-controls={drawerId}><Menu aria-hidden="true" /></button>
           <div className="mobile-brand"><Brand compact /></div>
           {syncStatus ? <SyncIndicator status={syncStatus} onRetry={onRetrySync} /> : null}
           {onDownloadRecovery ? <button className="icon-button" aria-label="Scarica ultima copia di recupero" title="Scarica ultima copia di recupero" onClick={onDownloadRecovery}><Download /></button> : null}
           <button className="button button--primary topbar__action" onClick={onAddMovement}><Plus /> <span>Aggiungi movimento</span></button>
         </header>
-        {children}
+        <div className="page-content" id={contentId} tabIndex={-1}>{children}</div>
         <button className="fab" onClick={onAddMovement} aria-label="Aggiungi movimento"><Plus /></button>
         <nav className="bottom-nav" aria-label="Navigazione mobile">
           {items.filter((item) => ['dashboard', 'movements', 'accounts', 'categories'].includes(item.id)).map(({ id, label, icon: Icon }) => (
-            <button key={id} className={page === id ? 'bottom-nav__item bottom-nav__item--active' : 'bottom-nav__item'} onClick={() => selectPage(id)}>
-              <Icon /><span>{label}</span>
+            <button key={id} className="bottom-nav__item" aria-current={page === id ? 'page' : undefined} onClick={() => selectPage(id)}>
+              <Icon aria-hidden="true" /><span>{label}</span>
             </button>
           ))}
         </nav>

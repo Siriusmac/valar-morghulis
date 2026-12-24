@@ -9,6 +9,34 @@ import { SearchReportsPage } from './SearchReportsPage'
 afterEach(cleanup)
 
 describe('SearchReportsPage', () => {
+  it('edits and confirms deletion directly in search results while keeping the active filter', () => {
+    const data = structuredClone(defaultData)
+    const props = { user: users[0], onSaveReport: vi.fn(), onDeleteReport: vi.fn(), onEditMovement: vi.fn(), onDeleteMovement: vi.fn() }
+    const { rerender } = render(<SearchReportsPage data={data} {...props} />)
+    const query = screen.getByPlaceholderText('Es. vacanza, bolletta, scuola')
+    fireEvent.change(query, { target: { value: 'bolletta' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cerca' }))
+    const selectAction = (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Azioni per Bolletta elettrica' }))
+      fireEvent.click(screen.getByRole('menuitem', { name }))
+    }
+    selectAction('Modifica')
+    expect(props.onEditMovement).toHaveBeenCalledWith(expect.objectContaining({ id: 'seed-3' }))
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    try {
+      selectAction('Elimina')
+      expect(props.onDeleteMovement).not.toHaveBeenCalled()
+      selectAction('Elimina')
+      expect(props.onDeleteMovement).toHaveBeenCalledWith('seed-3')
+    } finally {
+      confirm.mockRestore()
+    }
+    rerender(<SearchReportsPage data={{ ...data, movements: data.movements.filter((item) => item.id !== 'seed-3') }} {...props} />)
+    expect(screen.getByDisplayValue('bolletta')).toBeTruthy()
+    expect(screen.getByText('0 movimenti trovati')).toBeTruthy()
+  })
+
   it('filters descriptions and saves the report definition', () => {
     const onSaveReport = vi.fn()
     render(<SearchReportsPage data={structuredClone(defaultData)} user={users[0]} onSaveReport={onSaveReport} onDeleteReport={vi.fn()} onEditMovement={vi.fn()} onDeleteMovement={vi.fn()} />)

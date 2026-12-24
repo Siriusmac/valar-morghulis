@@ -112,7 +112,7 @@ export function Dashboard({ data, user, members, contacts = [], purchases = [], 
           {reimbursementUpdates.map((reimbursement) => {
             const author = members.find((member) => member.id === reimbursement.authorId)
             return <button type="button" className="dashboard-notification dashboard-notification--action" key={`reimbursement-${reimbursement.id}`} onClick={() => onNavigate('reimbursements')}>
-              <span className="dashboard-notification__icon"><HandCoins /></span><span><strong>Rimborso da confermare</strong><small>{formatMoney(reimbursement.amount)}{author ? ` · da ${author.name}` : ''}</small></span><ChevronRight />
+              <span className="dashboard-notification__icon"><HandCoins /></span><span><strong>{reimbursement.workDescription ? 'Lavoro da confermare' : 'Rimborso da confermare'}</strong><small>{reimbursement.workDescription ? `${reimbursement.workDescription} · ` : ''}{formatMoney(reimbursement.amount)}{author ? ` · da ${author.name}` : ''}</small></span><ChevronRight />
             </button>
           })}
           {purchaseReimbursementUpdates.map((purchase) => {
@@ -253,7 +253,9 @@ export function ReimbursementReview({ reimbursement, data, user, members, onResp
   onRespondChange?: (requestId: string, accepted: boolean) => Promise<void>
   onWithdrawChange?: (requestId: string) => Promise<void>
 }) {
-  const isCounterparty = reimbursement.authorId !== user.id
+  const isWork = Boolean(reimbursement.workDescription)
+  const isCounterparty = isWork ? reimbursement.toId === user.id : reimbursement.authorId !== user.id
+  const workDescription = isWork ? <small>{reimbursement.workDescription}</small> : null
   const ownsSource = reimbursement.fromId === user.id
   const ownPersonalAccounts = data.accounts.filter((account) => account.scope === 'personal' && account.ownerId === user.id)
   const selectableAccounts = ownsSource
@@ -272,15 +274,17 @@ export function ReimbursementReview({ reimbursement, data, user, members, onResp
   const author = members.find((member) => member.id === reimbursement.authorId)
   const other = members.find((member) => member.id === (ownsSource ? reimbursement.toId : reimbursement.fromId))
   const respond = async (accepted: boolean) => {
-    if (!onRespond || (accepted && !selectedAccountId)) return
+    if (!onRespond || (accepted && !isWork && !selectedAccountId)) return
     setBusy(true)
     setResponseError('')
-    try { await onRespond(reimbursement.id, accepted, accepted ? selectedAccountId || undefined : undefined) }
+    try { await onRespond(reimbursement.id, accepted, accepted && !isWork ? selectedAccountId || undefined : undefined) }
     catch (reason) {
       const message = functionErrorMessage(reason)
       setResponseError(message.includes('reimbursement_accounts_required')
         ? 'Manca il conto della persona che ha creato il rimborso. La richiesta deve essere reinviata indicando quel conto.'
-        : message.includes('reimbursement_already_resolved')
+        : message.includes('work_reimbursement_exceeds_balance')
+          ? 'Il saldo residuo è cambiato. Rifiuta la richiesta e chiedi un nuovo importo.'
+          : message.includes('reimbursement_already_resolved')
           ? 'Questo rimborso è già stato gestito. Aggiorna la pagina per vedere lo stato corrente.'
         : message || 'Non è stato possibile aggiornare il rimborso.')
     } finally { setBusy(false) }
@@ -317,17 +321,17 @@ export function ReimbursementReview({ reimbursement, data, user, members, onResp
     finally { setChangeBusy(false) }
   }
   if (reimbursement.status === 'rejected') return <article className="reimbursement-review reimbursement-review--rejected">
-    <span><X /></span><div><strong>Rimborso rifiutato</strong><small>{formatMoney(reimbursement.amount)} · registrato da {author?.name ?? 'un membro'}</small>{reimbursement.rejectedAt ? <small>Ultima interazione: {formatDate(reimbursement.rejectedAt.slice(0, 10))}</small> : null}</div>
+    <span><X /></span><div><strong>{isWork ? 'Compensazione per lavoro rifiutata' : 'Rimborso rifiutato'}</strong>{workDescription}<small>{formatMoney(reimbursement.amount)} · registrato da {author?.name ?? 'un membro'}</small>{reimbursement.rejectedAt ? <small>Ultima interazione: {formatDate(reimbursement.rejectedAt.slice(0, 10))}</small> : null}</div>
   </article>
   if (reimbursement.status === 'cancelled') return <article className="reimbursement-review reimbursement-review--rejected">
-    <span><Trash2 /></span><div><strong>Rimborso annullato</strong><small>{formatMoney(reimbursement.amount)} · Annullato · conservato nello storico</small>{reimbursement.cancelledAt ? <small>Ultima interazione: {formatDate(reimbursement.cancelledAt.slice(0, 10))}</small> : null}</div>
+    <span><Trash2 /></span><div><strong>{isWork ? 'Compensazione per lavoro annullata' : 'Rimborso annullato'}</strong>{workDescription}<small>{formatMoney(reimbursement.amount)} · Annullato · conservato nello storico</small>{reimbursement.cancelledAt ? <small>Ultima interazione: {formatDate(reimbursement.cancelledAt.slice(0, 10))}</small> : null}</div>
   </article>
   if (reimbursement.status !== 'pending') {
     const change = reimbursement.changeRequest
     const requestedByMe = change?.requestedBy === user.id
     return <article className="reimbursement-review reimbursement-review--confirmed">
       <span><Check /></span>
-      <div><strong>Rimborso confermato</strong><small>{formatMoney(reimbursement.amount)} · {formatDate(reimbursement.date)} · registrato da {author?.name ?? 'un membro'}</small>{reimbursement.confirmedAt ? <small>Ultima interazione: {formatDate(reimbursement.confirmedAt.slice(0, 10))}</small> : null}
+      <div><strong>{isWork ? 'Compensato con un lavoro' : 'Rimborso confermato'}</strong>{workDescription}<small>{formatMoney(reimbursement.amount)} · {formatDate(reimbursement.date)} · registrato da {author?.name ?? 'un membro'}</small>{reimbursement.confirmedAt ? <small>Ultima interazione: {formatDate(reimbursement.confirmedAt.slice(0, 10))}</small> : null}
         {change ? <div className="reimbursement-change-summary">
           <b>{change.kind === 'delete' ? 'Annullamento richiesto' : 'Modifica richiesta'}</b>
           {change.kind === 'update' ? <small>Nuovo importo {formatMoney(change.amount ?? reimbursement.amount)} · nuova data {formatDate(change.date ?? reimbursement.date)}{change.selectedAccountId ? ' · conto personale aggiornato' : ''}</small> : <small>Il rimborso resterà valido finché l’altra parte non approva.</small>}
@@ -345,25 +349,26 @@ export function ReimbursementReview({ reimbursement, data, user, members, onResp
           : <><button type="button" className="button button--ghost" disabled={changeBusy || !onRespondChange} onClick={() => void resolveChange(false)}><X /> Rifiuta rettifica</button><button type="button" className="button button--primary" disabled={changeBusy || !onRespondChange} onClick={() => void resolveChange(true)}><Check /> Approva rettifica</button></>
           : editing
             ? <><button type="button" className="button button--ghost" disabled={changeBusy} onClick={() => { setEditing(false); setChangeError('') }}><X /> Annulla</button><button type="button" className="button button--primary" disabled={changeBusy || !onRequestChange} onClick={() => void requestChange('update')}><Check /> Invia modifica</button></>
-            : <><button type="button" className="button button--ghost" disabled={!onRequestChange} onClick={() => setEditing(true)}><PenLine /> Modifica</button><button type="button" className="button button--ghost button--danger" disabled={!onRequestChange} onClick={() => void requestChange('delete')}><Trash2 /> Elimina</button></>}
+            : <>{!isWork ? <button type="button" className="button button--ghost" disabled={!onRequestChange} onClick={() => setEditing(true)}><PenLine /> Modifica</button> : null}<button type="button" className="button button--ghost button--danger" disabled={!onRequestChange} onClick={() => void requestChange('delete')}><Trash2 /> Elimina</button></>}
       </div>
     </article>
   }
   if (!isCounterparty) return <article className="reimbursement-review">
-    <span><Clock3 /></span><div><strong>In attesa di {other?.name ?? 'conferma'}</strong><small>{formatMoney(reimbursement.amount)} · non ancora incluso nei saldi</small></div>
+    <span><Clock3 /></span><div><strong>In attesa di {other?.name ?? 'conferma'}</strong>{workDescription}<small>{formatMoney(reimbursement.amount)} · non ancora incluso nei saldi</small></div>
   </article>
   return <article className="reimbursement-review reimbursement-review--action">
     <span><Scale /></span>
-    <div><strong>{author?.name ?? 'Un membro'} ha registrato un rimborso di {formatMoney(reimbursement.amount)}</strong><small>Verifica il conto che ti appartiene prima di confermare.</small>
+    <div><strong>{author?.name ?? 'Un membro'} {isWork ? 'propone un lavoro del valore di' : 'ha registrato un rimborso di'} {formatMoney(reimbursement.amount)}</strong>
+      {isWork ? <>{workDescription}<small>Conferma se hai ricevuto il lavoro e accetti il valore indicato.</small></> : <><small>Verifica il conto che ti appartiene prima di confermare.</small>
       {selectableAccounts.length === 1 ? <label>{ownsSource ? 'Il tuo conto di origine' : 'Il tuo conto di destinazione'}<output>{selectableAccounts[0].name}{selectableAccounts[0].scope === 'family' ? ' · Condiviso' : ''}</output></label> : selectableAccounts.length > 1 ? <label>{ownsSource ? 'Il tuo conto di origine' : 'Il tuo conto di destinazione'}<select value={selectedAccountId} onChange={(event) => setSelectedAccountId(event.target.value)}>
         <option value="">Seleziona un conto</option>
         {selectableAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}{account.scope === 'family' ? ' · Condiviso' : ''}</option>)}
-      </select></label> : <p className="field-explanation">Crea un conto personale per confermare il rimborso.</p>}
+      </select></label> : <p className="field-explanation">Crea un conto personale per confermare il rimborso.</p>}</>}
       {responseError ? <small className="field-error" role="alert">{responseError}</small> : null}
     </div>
     <div className="reimbursement-review__actions">
-      <button type="button" className="button button--ghost" disabled={busy} onClick={() => void respond(false)}><X /> Rifiuta</button>
-      {selectableAccounts.length ? <button type="button" className="button button--primary" disabled={busy || !selectedAccountId} onClick={() => void respond(true)}><Check /> Conferma</button> : null}
+      <button type="button" className="button button--ghost" disabled={busy || !onRespond} onClick={() => void respond(false)}><X /> Rifiuta</button>
+      {isWork || selectableAccounts.length ? <button type="button" className="button button--primary" disabled={busy || !onRespond || (!isWork && !selectedAccountId)} onClick={() => void respond(true)}><Check /> {isWork ? 'Conferma lavoro' : 'Conferma'}</button> : null}
     </div>
   </article>
 }

@@ -22,6 +22,28 @@ describe('ReimbursementsPage', () => {
     expect(screen.queryByText(/25,00/)).toBeNull()
   })
 
+  it('lets the creditor confirm work without a bank account and keeps the description in history', async () => {
+    const data = structuredClone(defaultData)
+    data.accounts = []
+    data.reimbursements = [{
+      id: 'work', fromId: users[1].id, toId: users[0].id, amount: 80,
+      date: '2026-08-29', authorId: users[1].id, status: 'pending', workDescription: 'Taglio dell’erba',
+    }]
+    const onRespond = vi.fn().mockResolvedValue(undefined)
+    const { rerender } = render(<ReimbursementsPage data={data} user={users[1]} members={users} onRespond={onRespond} />)
+    expect(screen.queryByRole('button', { name: 'Conferma lavoro' })).toBeNull()
+
+    rerender(<ReimbursementsPage key="creditore" data={data} user={users[0]} members={users} onRespond={onRespond} />)
+    expect(screen.getByText('Taglio dell’erba')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma lavoro' }))
+    await waitFor(() => expect(onRespond).toHaveBeenCalledWith('work', true, undefined))
+
+    const confirmed = { ...data, reimbursements: [{ ...data.reimbursements[0], status: 'confirmed' as const }] }
+    rerender(<ReimbursementsPage key="creditore" data={confirmed} user={users[0]} members={users} />)
+    expect(screen.getByText('Compensato con un lavoro')).toBeTruthy()
+    expect(screen.getByText('Taglio dell’erba')).toBeTruthy()
+  })
+
   it('confirms a purchase reimbursement through cataloguing instead of the money RPC', async () => {
     const data = structuredClone(defaultData)
     data.categories.push({ id: 'personal-category', name: 'Personale', scope: 'personal', ownerId: users[0].id, movementType: 'expense', color: '#c64e2f' })

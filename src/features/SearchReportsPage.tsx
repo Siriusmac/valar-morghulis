@@ -181,7 +181,7 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
 
     {deferredFilters && !reportExpanded ? <section className="search-report-results">
       <div className="section-title-row"><div><h2>Risultati</h2><p>{results.length} {results.length === 1 ? 'movimento trovato' : 'movimenti trovati'}</p></div><button type="button" className="button button--primary" onClick={startReport}><BarChart3 />Crea report</button></div>
-      <MovementList data={data} movements={results} user={user} />
+      <MovementList data={data} movements={results} user={user} onEdit={onEditMovement} onDelete={onDeleteMovement} />
     </section> : null}
 
     <section className="saved-search-reports">

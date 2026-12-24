@@ -129,7 +129,7 @@ export function sharedBalance(data: AppData, userId: UserId, members: number | U
   }
   for (const item of data.reimbursements) {
     if (!reimbursementIsConfirmed(item)) continue
-    const destination = data.accounts.find((account) => account.id === item.toAccountId)
+    const destination = item.workDescription ? undefined : data.accounts.find((account) => account.id === item.toAccountId)
     if (destination?.scope === 'family') {
       const memberCount = membershipForRecord(item, userId, members)
       if (!memberCount) continue
@@ -235,7 +235,7 @@ export function accountBalance(data: AppData, accountId: string) {
     if (transfer.toAccountId === accountId) balance += transfer.amount
   }
   for (const reimbursement of data.reimbursements) {
-    if (!reimbursementIsConfirmed(reimbursement) || reimbursement.settlementMethod === 'purchase') continue
+    if (!reimbursementIsConfirmed(reimbursement) || reimbursement.settlementMethod === 'purchase' || reimbursement.workDescription) continue
     if (reimbursement.fromAccountId === accountId) balance -= reimbursement.amount
     if (reimbursement.toAccountId === accountId) balance += reimbursement.amount
   }
@@ -273,7 +273,7 @@ export function accountMonthlyBalance(data: AppData, accountId: string, month: s
     if (transfer.toAccountId === accountId) balance += transfer.amount
   }
   for (const reimbursement of data.reimbursements) {
-    if (!reimbursement.date.startsWith(month) || !reimbursementIsConfirmed(reimbursement) || reimbursement.settlementMethod === 'purchase') continue
+    if (!reimbursement.date.startsWith(month) || !reimbursementIsConfirmed(reimbursement) || reimbursement.settlementMethod === 'purchase' || reimbursement.workDescription) continue
     if (reimbursement.fromAccountId === accountId) balance -= reimbursement.amount
     if (reimbursement.toAccountId === accountId) balance += reimbursement.amount
   }

@@ -67,12 +67,14 @@ type BankInstitutionRequest = {
   resolve: (account?: Account) => void
 }
 
+type SettlementMethod = NonNullable<Reimbursement['settlementMethod']> | 'work'
+
 interface ReimbursementSubmission {
   amount: number
   fromAccountId?: string
   toAccountId?: string
   counterpartId: string
-  settlementMethod: 'money' | 'purchase'
+  settlementMethod: SettlementMethod
   description?: string
 }
 
@@ -80,7 +82,7 @@ interface MultiReimbursementSelection {
   selected: boolean
   amount: string
   toAccountId: string
-  settlementMethod: 'money' | 'purchase'
+  settlementMethod: SettlementMethod
   description: string
 }
 
@@ -165,6 +167,7 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
     }
   })
   const cloudSaveRunning = useRef(false)
+  const reimbursementSubmitting = useRef(false)
   const cloudRefreshRunning = useRef(false)
   const cloudInitialized = useRef(false)
   const lastPersistedData = useRef(data)
@@ -511,7 +514,20 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
   }
   const registerReimbursement = async (submissions: ReimbursementSubmission[]) => {
     const balance = sharedBalance(data, user.id, appUsers.map((member) => member.id))
-    if (!submissions.length) return
+    if (!submissions.length || reimbursementSubmitting.current) return
+    const workSubmissions = submissions.filter((submission) => submission.settlementMethod === 'work')
+    if (workSubmissions.length) {
+      const plan = reimbursementPlan(data, user.id, appUsers.map((member) => member.id))
+      const total = submissions.reduce((sum, item) => sum + item.amount, 0)
+      const availableDebt = plan.reduce((sum, item) => sum + item.suggestedAmount, 0)
+      if (!cloud || cloud.personalMode || total > availableDebt + 0.001
+        || workSubmissions.some((item) => !item.description?.trim() || item.amount <= 0
+          || Math.abs(item.amount * 100 - Math.round(item.amount * 100)) > 1e-7
+          || item.amount > (plan.find((entry) => entry.memberId === item.counterpartId)?.availableCredit ?? 0) + 0.001)) {
+        setToast('Controlla la descrizione del lavoro e il saldo ancora da rimborsare.')
+        return
+      }
+    }
     const groupId = submissions.length > 1 ? makeId('reimbursement-group') : undefined
     const prepared = submissions.map((submission) => {
       const fromId = balance < 0 ? user.id : submission.counterpartId
@@ -522,8 +538,10 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
       return { submission, purchaseId, payerMovementId, reimbursement: {
         id: reimbursementId, groupId, fromId, toId,
         amount: submission.amount, date: todayISO(), authorId: user.id,
-        fromAccountId: submission.fromAccountId, toAccountId: submission.toAccountId,
-        settlementMethod: submission.settlementMethod,
+        fromAccountId: submission.settlementMethod === 'work' ? undefined : submission.fromAccountId,
+        toAccountId: submission.settlementMethod === 'work' ? undefined : submission.toAccountId,
+        settlementMethod: submission.settlementMethod === 'work' ? undefined : submission.settlementMethod,
+        workDescription: submission.settlementMethod === 'work' ? submission.description?.trim() : undefined,
         commissionedPurchaseId: purchaseId,
         status: cloud ? 'pending' as const : 'confirmed' as const,
       } }
@@ -554,6 +572,7 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
     }
     const nextData = appendPrepared(data)
     if (cloud) {
+      reimbursementSubmitting.current = true
       try {
         // La conferma controlla il collegamento server-side: il rimborso deve
         // esistere prima della richiesta d'acquisto che lo referenzia.
@@ -569,9 +588,13 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
           description: item.submission.description ?? 'Acquisto in compensazione del rimborso',
         })] : []))
       } catch {
-        await runCloudWrite(() => cloud.saveAppData(data)).catch(() => undefined)
+        if (prepared.some((item) => item.purchaseId)) {
+          await runCloudWrite(() => cloud.saveAppData(data)).catch(() => undefined)
+        }
         setToast('Non è stato possibile inviare la richiesta di compensazione')
         return
+      } finally {
+        reimbursementSubmitting.current = false
       }
     }
     setData((current) => appendPrepared(current))
@@ -1082,8 +1105,11 @@ function MultiMemberReimbursementForm({ data, userId, members, accountReferences
   const valid = selected.length > 0
     && total <= maximumTotal + 0.001
     && selected.every((item) => item.amount <= item.availableCredit + 0.001)
-    && selected.every((item) => item.settlementMethod === 'money' || Boolean(fromAccountId && item.description.trim()))
-  const update = (memberId: string, value: Partial<{ selected: boolean; amount: string; toAccountId: string; settlementMethod: 'money' | 'purchase'; description: string }>) => {
+    && selected.every((item) => item.settlementMethod === 'money'
+      || Boolean(item.description.trim() && (item.settlementMethod === 'work'
+        ? requireConfirmation && Math.abs(item.amount * 100 - Math.round(item.amount * 100)) <= 1e-7
+        : fromAccountId)))
+  const update = (memberId: string, value: Partial<MultiReimbursementSelection>) => {
     setSelections((current) => ({ ...current, [memberId]: { ...current[memberId], ...value } }))
   }
 
@@ -1092,7 +1118,7 @@ function MultiMemberReimbursementForm({ data, userId, members, accountReferences
     if (!valid) return
     void onSubmit(selected.map((item) => ({
       amount: item.amount,
-      fromAccountId: fromAccountId || undefined,
+      fromAccountId: item.settlementMethod === 'work' ? undefined : fromAccountId || undefined,
       toAccountId: item.settlementMethod === 'money' ? item.toAccountId || undefined : undefined,
       counterpartId: item.memberId,
       settlementMethod: item.settlementMethod,
@@ -1103,7 +1129,7 @@ function MultiMemberReimbursementForm({ data, userId, members, accountReferences
     <p>Ripartisci il rimborso</p>
     <strong>Da rimborsare: {formatMoney(maximumTotal)}</strong>
     <small>Scegli uno o più membri creditori. Ogni persona confermerà soltanto il rimborso che la riguarda.</small>
-    <label>Il tuo conto di origine<select value={fromAccountId} onChange={(event) => setFromAccountId(event.target.value)}><option value="">Nessun conto selezionato</option>{ownAccounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.institution}</option>)}</select></label>
+    {selected.some((item) => item.settlementMethod !== 'work') ? <label>Il tuo conto di origine<select value={fromAccountId} onChange={(event) => setFromAccountId(event.target.value)}><option value="">Nessun conto selezionato</option>{ownAccounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.institution}</option>)}</select></label> : null}
     <div className="reimbursement-recipients">
       {plan.map((item) => {
         const member = members.find((candidate) => candidate.id === item.memberId)
@@ -1113,8 +1139,8 @@ function MultiMemberReimbursementForm({ data, userId, members, accountReferences
           <label className="reimbursement-recipient__toggle"><input type="checkbox" checked={selection?.selected ?? false} onChange={(event) => update(item.memberId, { selected: event.target.checked })} /><span><strong>{member?.name ?? 'Membro'}</strong><small>Credito disponibile: {formatMoney(item.availableCredit)}</small></span></label>
           {selection?.selected ? <div className="reimbursement-recipient__fields">
             <label>Importo<div className="money-input"><span>€</span><input value={selection.amount} inputMode="decimal" onChange={(event) => update(item.memberId, { amount: event.target.value })} /></div></label>
-            <label>Modalità<select value={selection.settlementMethod} onChange={(event) => update(item.memberId, { settlementMethod: event.target.value as 'money' | 'purchase' })}><option value="money">Rimborso in denaro</option><option value="purchase">Compensa con un acquisto</option></select></label>
-            {selection.settlementMethod === 'purchase' ? <label>Descrizione dell’acquisto<input value={selection.description} onChange={(event) => update(item.memberId, { description: event.target.value })} required /></label> : <label>Conto di destinazione<select value={selection.toAccountId} onChange={(event) => update(item.memberId, { toAccountId: event.target.value })}><option value="">Lo specifica il destinatario</option>{accounts.map((account) => <option key={account.accountId} value={account.accountId}>{account.name}</option>)}</select></label>}
+            <label>Modalità<select value={selection.settlementMethod} onChange={(event) => update(item.memberId, { settlementMethod: event.target.value as SettlementMethod })}><option value="money">Rimborso in denaro</option><option value="purchase">Compensa con un acquisto</option>{requireConfirmation ? <option value="work">Compensa con un lavoro</option> : null}</select></label>
+            {selection.settlementMethod !== 'money' ? <label>{selection.settlementMethod === 'work' ? 'Descrizione del lavoro' : 'Descrizione dell’acquisto'}<input value={selection.description} onChange={(event) => update(item.memberId, { description: event.target.value })} maxLength={selection.settlementMethod === 'work' ? 250 : undefined} required /></label> : <label>Conto di destinazione<select value={selection.toAccountId} onChange={(event) => update(item.memberId, { toAccountId: event.target.value })}><option value="">Lo specifica il destinatario</option>{accounts.map((account) => <option key={account.accountId} value={account.accountId}>{account.name}</option>)}</select></label>}
           </div> : null}
         </fieldset>
       })}
@@ -1153,15 +1179,20 @@ function TwoMemberReimbursementForm({ data, userId, members, accountReferences, 
   const [amount, setAmount] = useState(Math.abs(balance).toFixed(2).replace('.', ','))
   const [fromAccountId, setFromAccountId] = useState(debtorAccounts[0]?.id ?? '')
   const [toAccountId, setToAccountId] = useState(creditorAccounts[0]?.id ?? '')
-  const [settlementMethod, setSettlementMethod] = useState<'money' | 'purchase'>('money')
-  const [purchaseDescription, setPurchaseDescription] = useState('')
+  const [settlementMethod, setSettlementMethod] = useState<SettlementMethod>('money')
+  const [description, setDescription] = useState('')
   const destinationAccount = data.accounts.find((item) => item.id === toAccountId)
   const label = balance < 0 ? `Tu rimborsi ${other.name}` : `${other.name} rimborsa te`
   const canUsePurchase = balance < 0
   const authorAccountId = debtorId === userId ? fromAccountId : toAccountId
   const numericAmount = Number(amount.replace(',', '.'))
+  const workLimit = settlementMethod === 'work'
+    ? reimbursementPlan(data, userId, members.map((member) => member.id)).find((item) => item.memberId === counterpartId)?.suggestedAmount ?? 0
+    : 0
   const canSubmit = Boolean(counterpartId && numericAmount > 0 && numericAmount <= Math.abs(balance) + 0.001
-    && (settlementMethod === 'money' ? authorAccountId : fromAccountId && purchaseDescription.trim()))
+    && (settlementMethod === 'money' ? authorAccountId : description.trim()
+      && (settlementMethod === 'work' ? requireConfirmation && numericAmount <= workLimit + 0.001
+        && Math.abs(numericAmount * 100 - Math.round(numericAmount * 100)) <= 1e-7 : fromAccountId)))
   const selectCounterpart = (nextCounterpartId: string) => {
     setCounterpartId(nextCounterpartId)
     const nextDebtorId = balance < 0 ? userId : nextCounterpartId
@@ -1172,19 +1203,19 @@ function TwoMemberReimbursementForm({ data, userId, members, accountReferences, 
   return <form className="reimbursement-form" onSubmit={(event) => {
     event.preventDefault()
     const value = numericAmount
-    if (value > 0 && canSubmit) void onSubmit([{ amount: value, fromAccountId, toAccountId: settlementMethod === 'money' ? toAccountId : undefined, counterpartId, settlementMethod, description: purchaseDescription.trim() || undefined }])
+    if (value > 0 && canSubmit) void onSubmit([{ amount: value, fromAccountId: settlementMethod === 'work' ? undefined : fromAccountId, toAccountId: settlementMethod === 'money' ? toAccountId : undefined, counterpartId, settlementMethod, description: description.trim() || undefined }])
   }}>
     <span className="reimbursement-form__icon"><Scale /></span>
     <p>{label}</p>
     <strong>Saldo attuale: {formatMoney(Math.abs(balance))}</strong>
     {counterparts.length > 1 ? <label>Altro membro coinvolto<select value={counterpartId} onChange={(event) => selectCounterpart(event.target.value)} required>{counterparts.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label> : null}
     <label>Importo del rimborso<div className="money-input"><span>€</span><input value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)} autoFocus required /></div></label>
-    {canUsePurchase ? <label>Modalità<select value={settlementMethod} onChange={(event) => setSettlementMethod(event.target.value as 'money' | 'purchase')}><option value="money">Rimborso in denaro</option><option value="purchase">Compensa con un acquisto</option></select></label> : null}
-    <label>Conto di origine del debitore<select value={fromAccountId} onChange={(e) => setFromAccountId(e.target.value)}><option value="">Conto da specificare dal debitore</option>{debtorAccounts.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-    {settlementMethod === 'purchase' ? <label>Descrizione dell’acquisto<input value={purchaseDescription} onChange={(event) => setPurchaseDescription(event.target.value)} placeholder="Es. scarpe acquistate per Anna" required /></label> : <label>Conto di destinazione<select value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}><option value="">Conto da specificare dal creditore</option>{creditorAccounts.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
-    {settlementMethod === 'purchase' ? <small>L’acquisto resta fuori dalle tue statistiche personali. {other.name} dovrà confermarlo e scegliere la propria categoria.</small> : destinationAccount?.scope === 'family' ? <small>Il conto di destinazione è condiviso: il rimborso compensa soltanto la quota che appartiene agli altri {members.length - 1} membri.</small> : balance > 0 ? <small>Stai registrando il rimborso come creditore: specifica sia il conto di origine di {other.name}, sia il tuo conto di destinazione.</small> : <small>Specifica il tuo conto di origine e il conto di destinazione di {other.name}. Il pagamento non viene eseguito dall’app: viene registrata soltanto la compensazione.</small>}
-    <p className="privacy-note">Degli altri membri sono visibili soltanto i nomi dei conti autorizzati. Saldi, istituti e movimenti restano privati.</p>
-    {requireConfirmation ? <p className="privacy-note">Il rimborso aggiornerà i saldi solo dopo la conferma dell’altro membro, che potrà completare il proprio conto se manca.</p> : null}
+    {canUsePurchase ? <label>Modalità<select value={settlementMethod} onChange={(event) => setSettlementMethod(event.target.value as SettlementMethod)}><option value="money">Rimborso in denaro</option><option value="purchase">Compensa con un acquisto</option>{requireConfirmation ? <option value="work">Compensa con un lavoro</option> : null}</select></label> : null}
+    {settlementMethod !== 'work' ? <label>Conto di origine del debitore<select value={fromAccountId} onChange={(e) => setFromAccountId(e.target.value)}><option value="">Conto da specificare dal debitore</option>{debtorAccounts.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label> : null}
+    {settlementMethod !== 'money' ? <label>{settlementMethod === 'work' ? 'Descrizione del lavoro' : 'Descrizione dell’acquisto'}<input value={description} onChange={(event) => setDescription(event.target.value)} placeholder={settlementMethod === 'work' ? 'Es. taglio dell’erba' : 'Es. scarpe acquistate per Anna'} maxLength={settlementMethod === 'work' ? 250 : undefined} required /></label> : <label>Conto di destinazione<select value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}><option value="">Conto da specificare dal creditore</option>{creditorAccounts.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
+    {settlementMethod === 'work' ? <small>{other.name} dovrà confermare il lavoro. Valore ancora compensabile: {formatMoney(workLimit)}.</small> : settlementMethod === 'purchase' ? <small>L’acquisto resta fuori dalle tue statistiche personali. {other.name} dovrà confermarlo e scegliere la propria categoria.</small> : destinationAccount?.scope === 'family' ? <small>Il conto di destinazione è condiviso: il rimborso compensa soltanto la quota che appartiene agli altri {members.length - 1} membri.</small> : balance > 0 ? <small>Stai registrando il rimborso come creditore: specifica sia il conto di origine di {other.name}, sia il tuo conto di destinazione.</small> : <small>Specifica il tuo conto di origine e il conto di destinazione di {other.name}. Il pagamento non viene eseguito dall’app: viene registrata soltanto la compensazione.</small>}
+    {settlementMethod !== 'work' ? <p className="privacy-note">Degli altri membri sono visibili soltanto i nomi dei conti autorizzati. Saldi, istituti e movimenti restano privati.</p> : null}
+    {requireConfirmation && settlementMethod !== 'work' ? <p className="privacy-note">Il rimborso aggiornerà i saldi solo dopo la conferma dell’altro membro, che potrà completare il proprio conto se manca.</p> : null}
     <div className="form-actions"><button className="button button--ghost" type="button" onClick={onCancel}>Annulla</button><button className="button button--primary" type="submit" disabled={!canSubmit}>{requireConfirmation ? 'Invia per conferma' : 'Registra rimborso'} <ArrowRight /></button></div>
   </form>
 }

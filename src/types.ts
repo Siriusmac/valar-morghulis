@@ -191,6 +191,7 @@ export interface Reimbursement extends FamilyMembershipSnapshot {
   rejectedBy?: UserId
   rejectedAt?: string
   settlementMethod?: 'money' | 'purchase'
+  workDescription?: string
   commissionedPurchaseId?: string
   changeRequest?: ReimbursementChangeRequest
   cancelledBy?: UserId
