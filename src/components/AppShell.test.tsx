@@ -2,6 +2,9 @@
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
+import type { PageId } from '../types'
+import { AccountSettings } from '../features/AccountSettings'
 import { AppShell } from './AppShell'
 import { users } from '../lib/seed'
 
@@ -76,4 +79,28 @@ describe('AppShell sidebar', () => {
     expect(screen.getByText('Sincronizzazione non riuscita')).toBeTruthy()
     expect(onRetrySync).toHaveBeenCalledOnce()
   })
+})
+
+it('personalizza le quattro posizioni, le scambia e le conserva per utente', () => {
+  setMobile(true)
+  function Profile({ user }: { user: typeof users[number] }) {
+    const [prefs, setPrefs] = useState<Record<string, PageId[]>>({})
+    return <AppShell page="account" user={user} mobilePages={prefs[user.id]} onMobilePagesChange={ids => setPrefs({ ...prefs, [user.id]: ids })} onPageChange={vi.fn()} onAddMovement={vi.fn()} onLogout={vi.fn()}>
+      <AccountSettings user={user} />
+    </AppShell>
+  }
+  const { rerender } = render(<Profile user={users[0]} />)
+  const labels = () => within(screen.getByRole('navigation', { name: 'Navigazione mobile' })).getAllByRole('button').map(button => button.textContent)
+  const standard = ['Bacheca', 'Movimenti', 'Conti', 'Categorie']
+  expect(labels()).toEqual(standard)
+  fireEvent.change(screen.getByLabelText('Posizione 1'), { target: { value: 'accounts' } })
+  fireEvent.change(screen.getByLabelText('Posizione 4'), { target: { value: 'search-reports' } })
+  const custom = ['Conti', 'Movimenti', 'Bacheca', 'Ricerca']
+  expect(labels()).toEqual(custom)
+  rerender(<Profile user={users[1]} />)
+  expect(labels()).toEqual(standard)
+  rerender(<Profile user={users[0]} />)
+  expect(labels()).toEqual(custom)
+  fireEvent.click(screen.getByRole('button', { name: 'Ripristina barra predefinita' }))
+  expect(labels()).toEqual(standard)
 })

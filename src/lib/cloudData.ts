@@ -217,6 +217,7 @@ export function buildCloudPersistence(data: AppData, userId: UserId, members: Us
   return {
     privateData: {
       ...data,
+      mobileNavigation: data.mobileNavigation?.[userId] ? { [userId]: data.mobileNavigation[userId] } : undefined,
       accounts: data.accounts.filter((item) => item.scope === 'personal' && item.ownerId === userId),
       categories: data.categories.filter((item) => item.scope === 'personal' && item.ownerId === userId),
       beneficiaries: data.beneficiaries.filter((item) => item.scope === 'personal' && item.ownerId === userId),

@@ -258,3 +258,14 @@ describe('family cloud persistence', () => {
     expect(merged.movements.find((item) => item.id === 'seed-4')?.senderId).toBeUndefined()
   })
 })
+
+it('sincronizza la barra solo con il profilo privato del proprietario', () => {
+  const data = structuredClone(defaultData)
+  data.mobileNavigation = { simone: ['accounts', 'movements', 'tags', 'contacts'], anna: ['guide', 'categories', 'accounts', 'scheduled'] }
+  const snapshot = buildCloudPersistence(data, 'simone')
+  expect(snapshot.privateData.mobileNavigation).toEqual({ simone: data.mobileNavigation.simone })
+  expect(snapshot.familyPrivateData.mobileNavigation).toBeUndefined()
+  expect(JSON.stringify(snapshot.sharedRecords)).not.toContain('mobileNavigation')
+  const restored = mergeCloudPersistence(mergePrivateCloudData(snapshot.privateData, snapshot.familyPrivateData), asDatabaseRecords(snapshot), createStarterData('simone', []))
+  expect(restored.mobileNavigation).toEqual(snapshot.privateData.mobileNavigation)
+})

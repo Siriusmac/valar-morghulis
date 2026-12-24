@@ -20,7 +20,7 @@
 .home-balance p { font-size: 1.18rem; font-weight: 550; }
 .home-balance strong { display: block; font-size: clamp(2.35rem,4vw,3.8rem); margin: 3px 0 6px; letter-spacing: -.04em; line-height: 1.16; }
 .home small, .home-private p, .home-empty, .home-chart-detail, .home-axis { color: var(--muted); font-size: .875rem; line-height: 1.4; }
-.home-primary { margin-top: 21px; width: 100%; border: 0; min-height: 50px; justify-content: center; font-weight: 600; cursor: pointer; }
+.home-primary { margin-top: 21px; width: 84%; max-width: 20rem; padding-inline: 16px; border: 0; min-height: 50px; justify-content: center; font-weight: 600; cursor: pointer; }
 .home-primary:hover { filter: brightness(.93); }
 .home-primary svg { width: 21px; }
 .home .dashboard-notifications { gap: 0; border: none; padding: 0; background: transparent; margin: 0; }

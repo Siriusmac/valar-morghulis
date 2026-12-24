@@ -155,7 +155,7 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
     <form className="search-report-filters" aria-labelledby="search-report-filters-title" onSubmit={(event) => { event.preventDefault(); search() }}>
       <div className="section-title-row"><div><h2 id="search-report-filters-title">Cerca nello storico</h2><p>La parola viene cercata nella descrizione e nei commenti.</p></div><button type="button" className="text-button" onClick={reset}><X />Azzera filtri</button></div>
       <div className="search-report-filter-grid">
-        <label className="search-report-query"><span>Parola da cercare</span><span className="search-field"><Search /><input value={filters.query} onChange={(event) => updateFilters({ query: event.target.value })} placeholder="Es. vacanza, bolletta, scuola" /></span></label>
+        <label className="lookup-field search-report-query"><span>Parola da cercare</span><span className="lookup-field__control"><Search /><input value={filters.query} onChange={(event) => updateFilters({ query: event.target.value })} placeholder="Es. vacanza, bolletta, scuola" /></span></label>
         <label><span>Dal</span><input type="date" value={filters.dateFrom} onChange={(event) => updateFilters({ dateFrom: event.target.value })} /></label>
         <label><span>Al</span><input type="date" value={filters.dateTo} min={filters.dateFrom} onChange={(event) => updateFilters({ dateTo: event.target.value })} /></label>
         <label><span>Tipo</span><select value={filters.movementType} onChange={(event) => { const movementType = event.target.value as SearchReportFilters['movementType']; const selectedCategory = data.categories.find((category) => category.id === filters.categoryId); const incompatibleCounterparty = movementType !== 'all' && filters.counterpartyType && filters.counterpartyType !== (movementType === 'expense' ? 'beneficiary' : 'sender'); updateFilters({ movementType, categoryId: selectedCategory && movementType !== 'all' && selectedCategory.movementType !== movementType ? undefined : filters.categoryId, counterpartyId: incompatibleCounterparty ? undefined : filters.counterpartyId, counterpartyType: incompatibleCounterparty ? undefined : filters.counterpartyType }) }}><option value="all">Spese ed entrate</option><option value="expense">Spese</option><option value="income">Entrate</option></select></label>
@@ -181,7 +181,7 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
 
     {deferredFilters && !reportExpanded ? <section className="search-report-results">
       <div className="section-title-row"><div><h2>Risultati</h2><p>{results.length} {results.length === 1 ? 'movimento trovato' : 'movimenti trovati'}</p></div><button type="button" className="button button--primary" onClick={startReport}><BarChart3 />Crea report</button></div>
-      <MovementList data={data} movements={results} user={user} onEdit={onEditMovement} onDelete={onDeleteMovement} />
+      <MovementList data={data} movements={results} user={user} onRepeat={onRepeatMovement} repeatLabel="Duplica" onEdit={onEditMovement} onDelete={onDeleteMovement} />
     </section> : null}
 
     <section className="saved-search-reports">

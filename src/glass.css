@@ -11,8 +11,8 @@
 .app-shell, .login-panel, .access-status {
   background:
     radial-gradient(ellipse 66% 350px at 103% -55px, #ffae7261, transparent 80%),
-    radial-gradient(ellipse 62% 290px at 87% -24px, #d95f3836, #dc623428 64%, #fff5e960 64.5%, transparent 65%),
-    radial-gradient(ellipse 85% 335px at 100% -30px, #ef794325, #e9804912 78%, #fff4e74d 78.4%, transparent 79%),
+    radial-gradient(ellipse 62% 290px at 87% -24px, #d95f3836, #dc623425 55%, light-dark(#fff5e936, #ffae7215) 64%, transparent 72%),
+    radial-gradient(ellipse 85% 335px at 100% -30px, #ef794325, #e9804912 68%, light-dark(#fff4e728, #ffa3760c) 78%, transparent 88%),
     var(--bg);
 }
 :root .topbar {
@@ -186,7 +186,15 @@
 :root .page { padding: 6px 4vw 66px; overflow-wrap: anywhere; }
 :root .page-heading { gap: 16px; margin-bottom: 24px; min-height: 0; flex-wrap: wrap; }
 :root .search-reports-page .page-heading { margin-bottom: 0; }
-:root .page-heading h1 { font-size: 2.15rem; line-height: 1.14; letter-spacing: -.03em; }
+:root .page-heading h1 { font-size: 2.15rem; }
+:root :is(h1, .login-card h2, .guide-page h2, .guide-index > div > span, .guide-note > strong, .guide-note--green > div > strong) {
+  font-family: Caprasimo, Georgia, serif;
+  font-weight: 400;
+  line-height: 1.16;
+  letter-spacing: -.018em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
 :root .page-heading p { font-size: .96rem; line-height: 1.42; }
 :root :is(.section-title-row,.donut-section,.settings-card__heading) h2 { font-size: 1.23rem; letter-spacing: -.025em; }
 :root :is(.section-title-row,.settings-card__heading,.inline-form,.budget-editor > div:first-child,.saved-search-report-grid) p,
@@ -255,4 +263,23 @@
   :root :is(.modal__header,.lookup-field__menu,.action-menu__panel,.topbar,.bottom-nav,.sidebar,.month-field,.search-field,.button--ghost) { background: var(--surface); }
   .modal-layer { -webkit-backdrop-filter: none; backdrop-filter: none; }
   :root .tabs button.active { outline: 2px solid currentColor; }
+}
+
+.contacts-page .section-heading { margin-bottom: 18px; }
+.period-picker { display: flex; align-items: center; gap: 8px; }
+.period-picker .home-choice select { min-height: 44px; }
+:root .bar-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+.bar-settings label { min-width: 0; }
+:root .topbar .topbar__action {
+  min-height: 48px;
+  font-size: .98rem;
+  font-weight: 700;
+  box-shadow: inset 0 2px 2px #ffffff66, inset 0 -2px 4px #58160030, 0 0 0 3px var(--surface), 0 5px 16px #9a321044;
+}
+:root .topbar .topbar__action svg { width: 23px; height: 23px; stroke-width: 2.6; }
+@media (max-width: 720px) {
+  :root .topbar .topbar__action { width: 48px; }
+  :root .topbar .topbar__action svg { width: 26px; height: 26px; }
+  .movement-toolbar .period-picker { justify-content: flex-end; }
+  :root .bottom-nav__item { min-width: 0; }
 }

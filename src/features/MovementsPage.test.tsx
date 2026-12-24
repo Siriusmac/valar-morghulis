@@ -27,6 +27,9 @@ describe('MovementsPage', () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 6, 31))
     const select = renderPage()
     expect(select.tagName).toBe('SELECT')
+    expect(select.options.length).toBe(12)
+    fireEvent.change(screen.getByLabelText('Anno'), { target: { value: '2025' } })
+    expect(select.value).toBe('2025-07')
     fireEvent.change(select, { target: { value: '2025-12' } })
     expect(select.value).toBe('2025-12')
 

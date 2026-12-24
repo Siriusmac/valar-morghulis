@@ -11,7 +11,7 @@ afterEach(cleanup)
 describe('SearchReportsPage', () => {
   it('edits and confirms deletion directly in search results while keeping the active filter', () => {
     const data = structuredClone(defaultData)
-    const props = { user: users[0], onSaveReport: vi.fn(), onDeleteReport: vi.fn(), onEditMovement: vi.fn(), onDeleteMovement: vi.fn() }
+    const props = { onRepeatMovement: vi.fn(), user: users[0], onSaveReport: vi.fn(), onDeleteReport: vi.fn(), onEditMovement: vi.fn(), onDeleteMovement: vi.fn() }
     const { rerender } = render(<SearchReportsPage data={data} {...props} />)
     const query = screen.getByPlaceholderText('Es. vacanza, bolletta, scuola')
     fireEvent.change(query, { target: { value: 'bolletta' } })
@@ -20,6 +20,9 @@ describe('SearchReportsPage', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Azioni per Bolletta elettrica' }))
       fireEvent.click(screen.getByRole('menuitem', { name }))
     }
+    selectAction('Duplica')
+    expect(props.onRepeatMovement).toHaveBeenCalledWith(expect.objectContaining({ id: 'seed-3' }))
+    expect(props.onEditMovement).not.toHaveBeenCalled()
     selectAction('Modifica')
     expect(props.onEditMovement).toHaveBeenCalledWith(expect.objectContaining({ id: 'seed-3' }))
 

@@ -273,6 +273,17 @@ describe('AccountsPage', () => {
     expect(onShowMovements).toHaveBeenCalledWith(expect.stringContaining('Conto corrente'), expect.any(Function), undefined, 'simone-bank')
   })
 
+  it('crea un conto condiviso dal tipo nella famiglia già attiva', async () => {
+    const onAdd = vi.fn()
+    render(<AccountsPage data={structuredClone(defaultData)} user={users[0]} families={families} activeFamilyId="family-two" onAdd={onAdd} onUpdate={vi.fn()} onDelete={vi.fn()} onShowMovements={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi conto' }))
+    fireEvent.change(screen.getByLabelText('Nome conto'), { target: { value: 'Spese casa' } })
+    fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'shared' } })
+    expect((screen.getByLabelText('Visibilità') as HTMLSelectElement).value).toBe('family')
+    fireEvent.click(screen.getByRole('button', { name: 'Crea conto' }))
+    await waitFor(() => expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ type: 'bank', scope: 'family', ownerId: undefined }), 'family-two'))
+  })
+
   it('asks explicitly which family owns a new shared account', async () => {
     const onAdd = vi.fn().mockResolvedValue(undefined)
     render(<AccountsPage data={structuredClone(defaultData)} user={users[0]} families={families} activeFamilyId="family-one" onAdd={onAdd} onUpdate={vi.fn()} onDelete={vi.fn()} onShowMovements={vi.fn()} />)

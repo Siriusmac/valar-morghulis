@@ -8,17 +8,19 @@ import { Brand } from './Brand'
 import type { CloudSyncStatus } from '../lib/cloudSync'
 import type { PageId, User } from '../types'
 
-const items: { id: PageId; label: string; icon: typeof LayoutDashboard }[] = [
+import { validBar, MobileNavigation } from './mobileNavigation'
+
+const items: { id: PageId; label: string; short?: string; icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Bacheca', icon: LayoutDashboard },
   { id: 'movements', label: 'Movimenti', icon: ReceiptText },
-  { id: 'scheduled', label: 'Ricorrenze e rate', icon: CalendarClock },
-  { id: 'reimbursements', label: 'Rimborsi e prestiti', icon: HandCoins },
+  { id: 'scheduled', label: 'Ricorrenze e rate', short: 'Ricorrenze', icon: CalendarClock },
+  { id: 'reimbursements', label: 'Rimborsi e prestiti', short: 'Rimborsi', icon: HandCoins },
   { id: 'accounts', label: 'Conti', icon: CreditCard },
   { id: 'budgets', label: 'Budget', icon: Gauge },
   { id: 'categories', label: 'Categorie', icon: Tags },
   { id: 'tags', label: 'Tag', icon: Tag },
-  { id: 'search-reports', label: 'Ricerca e report', icon: SearchCheck },
-  { id: 'beneficiaries', label: 'Beneficiari e mittenti', icon: Building2 },
+  { id: 'search-reports', label: 'Ricerca e report', short: 'Ricerca', icon: SearchCheck },
+  { id: 'beneficiaries', label: 'Beneficiari e mittenti', short: 'Rubrica', icon: Building2 },
   { id: 'contacts', label: 'Contatti', icon: ContactRound },
   { id: 'guide', label: 'Guida', icon: BookOpen },
 ]
@@ -28,6 +30,8 @@ interface Props {
   children: ReactNode
   page: PageId
   user: User
+  mobilePages?: PageId[]
+  onMobilePagesChange?: (ids: PageId[]) => void
   registeredUserCount?: number
   contactsEnabled?: boolean
   syncStatus?: CloudSyncStatus
@@ -38,7 +42,9 @@ interface Props {
   onLogout: () => void
 }
 
-export function AppShell({ children, page, user, registeredUserCount, contactsEnabled = false, syncStatus, onRetrySync, onDownloadRecovery, onPageChange, onAddMovement, onLogout }: Props) {
+export function AppShell({ children, page, user, mobilePages, onMobilePagesChange, registeredUserCount, contactsEnabled = false, syncStatus, onRetrySync, onDownloadRecovery, onPageChange, onAddMovement, onLogout }: Props) {
+  const choices = items.filter(item => item.id !== 'contacts' || contactsEnabled)
+  const selected = validBar(mobilePages, choices)
   const [menuOpen, setMenuOpen] = useState(false)
   const [mobileLayout, setMobileLayout] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(mobileQuery).matches)
   const drawer = useRef<HTMLDialogElement>(null)
@@ -86,7 +92,7 @@ export function AppShell({ children, page, user, registeredUserCount, contactsEn
       {mobile ? <button className="icon-button sidebar__close" onClick={() => drawer.current?.close()} aria-label="Chiudi menu" autoFocus><X aria-hidden="true" /></button> : null}
     </div>
     <nav className="sidebar__nav" aria-label="Navigazione principale">
-      {items.filter((item) => item.id !== 'contacts' || contactsEnabled).map(({ id, label, icon: Icon }) => (
+      {choices.map(({ id, label, icon: Icon }) => (
         <button key={id} className="nav-item" aria-current={page === id ? 'page' : undefined} aria-label={label} title={label} onClick={() => selectPage(id)}>
           <Icon aria-hidden="true" /><span>{label}</span>
         </button>
@@ -123,12 +129,16 @@ export function AppShell({ children, page, user, registeredUserCount, contactsEn
           <button type="button" className="theme-toggle" aria-label="Cambia aspetto" title="Cambia aspetto" onClick={toggleAppearance}><Moon /><Sun /></button>
           <button className="button button--primary topbar__action" onClick={onAddMovement}><Plus /> <span>Aggiungi movimento</span></button>
         </header>
-        <div className="page-content" id={contentId} tabIndex={-1}>{children}</div>
+        <div className="page-content" id={contentId} tabIndex={-1}>
+          <MobileNavigation.Provider value={onMobilePagesChange ? { choices, selected, save: onMobilePagesChange } : null}>
+            {children}
+          </MobileNavigation.Provider>
+        </div>
         <button className="fab" onClick={onAddMovement} aria-label="Aggiungi movimento"><Plus /></button>
         <nav className="bottom-nav" aria-label="Navigazione mobile">
-          {items.filter((item) => ['dashboard', 'movements', 'accounts', 'categories'].includes(item.id)).map(({ id, label, icon: Icon }) => (
-            <button key={id} className="bottom-nav__item" aria-current={page === id ? 'page' : undefined} onClick={() => selectPage(id)}>
-              <Icon aria-hidden="true" /><span>{label}</span>
+          {selected.map(id => choices.find(item => item.id === id)!).map(({ id, label, short, icon: Icon }) => (
+            <button key={id} className="bottom-nav__item" aria-label={label} aria-current={page === id ? 'page' : undefined} onClick={() => selectPage(id)}>
+              <Icon aria-hidden="true" /><span>{short ?? label}</span>
             </button>
           ))}
         </nav>

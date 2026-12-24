@@ -128,6 +128,8 @@ describe('Dashboard workspace selector', () => {
 
     const monthSelector = screen.getByLabelText('Mese del grafico condiviso') as HTMLSelectElement
     expect(monthSelector.tagName).toBe('SELECT')
+    expect(monthSelector.options.length).toBe(12)
+    expect(screen.getByLabelText('Anno del grafico condiviso')).toBeTruthy()
     expect(monthSelector.closest('.home-chart')).toBeTruthy()
     expect(document.querySelector('.monthly-chart__controls select')).toBeNull()
     expect(document.querySelector('.date-caption')).toBeNull()

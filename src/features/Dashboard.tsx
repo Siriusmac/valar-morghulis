@@ -1,3 +1,4 @@
+import { MonthYearPicker } from '../components/MonthYearPicker'
 import { ArrowDownLeft, ArrowRight, ChevronDown, UsersRound, Check, ChevronRight, Clock3, HandCoins, Landmark, PenLine, ReceiptText, Scale, ShoppingBag, Trash2, UserRound, WalletCards, X } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { PERSONAL_WORKSPACE_ID, type FamilyOption } from './CloudAccess'
@@ -152,7 +153,7 @@ export function Dashboard({ data, user, members, contacts = [], purchases = [], 
       {!workspace?.personalMode ? <section className="home-chart">
           <div className="home-line">
             <h2>Spese condivise</h2>
-            <label className="home-choice"><select aria-label="Mese del grafico condiviso" value={selectedMonth} onChange={(event) => { setSelectedMonth(event.target.value); setDay(undefined) }}>{monthOptions.map((month) => <option key={month} value={month}>{formatMonthYear(month)}</option>)}</select><ChevronDown /></label>
+            <MonthYearPicker value={selectedMonth} options={monthOptions} context=" del grafico condiviso" onChange={month => { setSelectedMonth(month); setDay(undefined) }} />
           </div>
           <div className="home-chart-content">
             <div className="home-line">

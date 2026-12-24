@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft, BookOpen, CalendarClock, ContactRound, CreditCard, HandCoins,
-  LayoutDashboard, ReceiptText, Scale, ShieldCheck, Tags, Users,
+  LayoutDashboard, ReceiptText, Scale, SearchCheck, ShieldCheck, Tags, Users,
 } from 'lucide-react'
 
 // Gli ID già pubblicati restano stabili: indice e collegamenti esterni possono usarli come destinazioni.
@@ -15,6 +15,7 @@ const chapters = [
   { id: 'contatti', label: 'Contatti e acquisti per altri', icon: ContactRound },
   { id: 'anagrafiche', label: 'Categorie, beneficiari, mittenti e tag', icon: Tags },
   { id: 'famiglia', label: 'Account, famiglie e privacy', icon: ShieldCheck },
+  { id: 'ricerca-report', label: 'Ricerca e report', icon: SearchCheck },
 ]
 
 export function GuidePage() {
@@ -111,17 +112,16 @@ export function GuidePage() {
         <section id="iniziare" className="guide-chapter">
           <ChapterHeading number="01" title="Primi passi e Bacheca" icon={LayoutDashboard} />
           <p>
-            La <strong>Bacheca</strong> mostra lo spazio attivo, il tuo ruolo, il saldo
-            familiare, gli ultimi movimenti condivisi, i tuoi conti e il grafico delle
-            spese condivise del mese. Puoi confrontare l’andamento per giorno oppure gli
-            importi anticipati da ogni persona.
+            In <strong>Bacheca</strong> trovi il saldo complessivo della famiglia, le notifiche e i tuoi conti.
+            Se appartieni a più famiglie, scegli quella da consultare accanto al titolo.
+            Seleziona <strong>Solo personale</strong> per vedere i tuoi dati privati.
           </p>
           <ul>
-            <li>Usa <strong>Aggiungi movimento</strong> in alto, oppure il pulsante rotondo su smartphone.</li>
-            <li>Apri il menù laterale per raggiungere movimenti, programmati, rimborsi, conti, contatti e anagrafiche.</li>
-            <li>Se appartieni a più famiglie, cambia lo spazio attivo dalla Bacheca oppure scegli la vista solo personale.</li>
-            <li>Il saldo indica quanto devi alla famiglia o quanto devi ricevere; i conti condivisi non vengono attribuiti a un singolo membro.</li>
-            <li>Su smartphone le sezioni principali sono disponibili anche nella barra in basso.</li>
+            <li>Per registrare una spesa o un’entrata, premi <strong>Aggiungi movimento</strong> in alto a destra. Sullo smartphone cerca il pulsante <strong>+</strong>.</li>
+            <li>In <strong>Spese condivise</strong> scegli separatamente mese e anno. Il primo menu contiene sempre i dodici mesi. Passa da <strong>Per giorno</strong> a <strong>Per persona</strong> per confrontare gli importi anticipati dai familiari.</li>
+            <li>Il saldo complessivo comprende tutti i mesi, anche quando cambi il periodo del grafico.</li>
+            <li>Apri il menu laterale per raggiungere tutte le sezioni. Puoi scegliere le quattro scorciatoie in basso sul telefono dal profilo, nella sezione <strong>Barra smartphone</strong>.</li>
+            <li>Premi la luna o il sole in alto per passare dal tema chiaro a quello scuro. La scelta resta sul dispositivo.</li>
           </ul>
         </section>
 
@@ -173,16 +173,16 @@ export function GuidePage() {
         <section id="analisi" className="guide-chapter">
           <ChapterHeading number="03" title="Consultare e correggere i movimenti" icon={Scale} />
           <p>
-            In <strong>Movimenti</strong> puoi cambiare mese e passare fra spese,
-            entrate, movimenti condivisi e giro fondi. I grafici mostrano importi e percentuali mensili
-            per categoria; ricerca e gruppi per giorno aiutano a trovare rapidamente una voce.
+            In <strong>Movimenti</strong> scegli il mese e l’anno con i due menu separati.
+            Il periodo resta selezionato quando passi da Spese a Entrate, Condivise o Giro fondi.
+            Per ritrovare una voce di un altro periodo puoi usare <strong>Ricerca e report</strong>.
           </p>
           <ul>
             <li>Apri un movimento per controllarne conto, autore, categoria, tag, condivisione e parziali.</li>
             <li>Ogni elenco di movimenti — anche quello filtrato per conto, categoria, beneficiario, mittente o tag — offre all’autore modifica ed eliminazione senza dover ritrovare la voce nello storico.</li>
             <li>Con <strong>Ripeti</strong> nel menu di una tua spesa o entrata apri un nuovo movimento con gli stessi dati e la data di oggi. Puoi correggerlo e confermarlo con “Salva movimento”; con “Annulla” non viene registrato nulla. La ripetizione di una rata crea un movimento indipendente dal piano originale.</li>
             <li>Dopo la modifica si torna all’elenco dal quale si era aperto il movimento; saldi, statistiche e dati familiari vengono ricalcolati.</li>
-            <li>Su smartphone usa lo scorrimento da destra verso sinistra; su desktop le azioni restano visibili.</li>
+            <li>Apri il menu con i tre punti accanto al movimento per vedere le azioni disponibili.</li>
             <li>Eliminando la prima rata puoi rimuovere l’intero piano; le modifiche alle anagrafiche raggiungono anche le rate future.</li>
             <li>I movimenti anteriori al saldo iniziale possono restare nelle statistiche senza modificare il conto.</li>
           </ul>
@@ -220,7 +220,8 @@ export function GuidePage() {
             <li>La pagina mostra quanto hai già speso rispetto al limite; dal 90% compare anche un avviso in Bacheca e il superamento viene evidenziato.</li>
             <li>Il conto <strong>Wellfare</strong> raccoglie tessere e buoni aziendali: in una spesa puoi usarne una quota e addebitare automaticamente il residuo sul conto principale.</li>
             <li>Quando paghi con <strong>PayPal</strong> puoi attivare <strong>Utilizza conto collegato</strong>, scegliere un secondo conto personale e indicare la quota prelevata da quel conto; il residuo resta addebitato a PayPal.</li>
-            <li>Per un conto familiare scegli esplicitamente la famiglia proprietaria.</li>
+            <li>Puoi aggiungere un conto anche a una famiglia già creata. Premi <strong>Aggiungi conto</strong>, scegli <strong>Conto condiviso</strong> nel menu <strong>Tipo</strong> e verifica la famiglia indicata. Inserisci il nome, il saldo iniziale e la data, poi premi <strong>Crea conto</strong>.</li>
+            <li>Su desktop, sotto i saldi di ogni conto, la freccia apre l’elenco delle operazioni. I tre punti mostrano le azioni di gestione per chi ha i permessi.</li>
             <li>Per un conto personale scegli separatamente le famiglie alle quali rendere visibile soltanto il nome come destinazione di rimborso; saldo, istituto e movimenti restano privati.</li>
             <li>L’icona di visibilità identifica i conti pubblicati ad almeno una famiglia.</li>
             <li>Da <strong>Nuovo movimento</strong> scegli <strong>Giro fondi</strong> per spostare denaro fra due conti senza creare una spesa.</li>
@@ -266,16 +267,17 @@ export function GuidePage() {
           <div className="guide-note guide-note--green">
             <ArrowRightLeft aria-hidden="true" />
             <div>
-              <strong>Due modi per rimborsare</strong>
+              <strong>Tre modi per rimborsare</strong>
               <p>
-                Puoi registrare un rimborso in denaro oppure compensarlo con un acquisto
-                personale fatto per il creditore. La seconda opzione è disponibile anche
-                nel nuovo movimento, sia per l’acquisto intero sia per una singola voce di
-                uno scontrino multiplo, entro il credito ancora disponibile.
+                Se devi restituire una quota, premi <strong>Registra rimborso</strong> in Bacheca.
+                In <strong>Modalità</strong> scegli il rimborso in denaro, la compensazione con un acquisto
+                o la compensazione con un lavoro. Puoi indicare un acquisto anche mentre registri la spesa,
+                per l’intero importo o per una singola voce dello scontrino.
               </p>
             </div>
           </div>
           <ul>
+            <li>Seleziona <strong>Compensa con un lavoro</strong> e descrivi l’attività svolta. Indica il valore concordato con il creditore, entro il debito residuo. Se devi 200 € e avete valutato il taglio dell’erba 80 €, dopo la sua conferma restano da rimborsare 120 €. Il saldo dei conti bancari resta invariato.</li>
             <li>Ogni rimborso resta in attesa finché la controparte prevista per quella fase non lo conferma o rifiuta.</li>
             <li>Il destinatario può completare il proprio conto personale se non era visibile al pagatore.</li>
             <li>Per il rimborso tramite acquisto, il creditore sceglie la categoria: l’intero acquisto entra nelle sue statistiche e riduce il debito senza transitare da un conto.</li>
@@ -336,6 +338,8 @@ export function GuidePage() {
             più famiglie in seguito e avere un ruolo diverso in ciascuna.
           </p>
           <ul>
+            <li>Per personalizzare la <strong>Barra smartphone</strong>, apri il profilo in fondo al menu laterale. Scegli una voce per ciascuna delle quattro posizioni, da sinistra a destra. Se scegli una voce già presente, le due posizioni si scambiano.</li>
+            <li>La scelta si salva nel tuo profilo. Puoi configurare la barra anche dal computer e ritrovarla sul telefono dopo la sincronizzazione. Per tornare alle quattro voci iniziali premi <strong>Ripristina barra predefinita</strong>.</li>
             <li>Gli amministratori possono rinominare la famiglia, invitare membri e reinviare o rimuovere inviti.</li>
             <li>L’amministratore può revocare l’accesso di un membro mantenendo invariati movimenti e quote storiche oppure eliminando i suoi record familiari e ricalcolando quelli rimasti. L’account personale del membro non viene cancellato.</li>
             <li>Chi riceve un invito sceglie esplicitamente se accettarlo o rifiutarlo.</li>
@@ -346,6 +350,22 @@ export function GuidePage() {
             <li>Le modifiche vengono prima conservate in una coda locale e sincronizzate con retry automatico; l’indicatore in alto segnala dati in attesa e consente di riprovare manualmente.</li>
             <li>La console utenti è riservata all’amministratore globale della piattaforma e mostra soltanto iscrizione e attività essenziali, senza movimenti né dati contabili. Avvisi ed eliminazione automatica degli inattivi non sono ancora attivi.</li>
             <li>Esci dall’app dal pulsante <strong>Esci</strong> nel menù laterale.</li>
+          </ul>
+        </section>
+
+        <section id="ricerca-report" className="guide-chapter">
+          <ChapterHeading number="11" title="Ricerca e report" icon={SearchCheck} />
+          <p>
+            Per ritrovare una bolletta, imposta le date <strong>Dal</strong> e <strong>Al</strong>,
+            scrivi “bolletta” in <strong>Parola da cercare</strong> e premi <strong>Cerca</strong>.
+            sKey cerca nella descrizione e nei commenti. Puoi restringere i risultati per tipo,
+            beneficiario o mittente, categoria e tag.
+          </p>
+          <ul>
+            <li>Apri i tre punti accanto a un tuo movimento. Scegli <strong>Modifica</strong> per correggerlo oppure <strong>Elimina</strong> per cancellarlo dallo storico dopo la conferma.</li>
+            <li>Con <strong>Duplica</strong> apri una copia con la data di oggi. Controlla importo, data e conto, poi premi <strong>Salva movimento</strong>. Se annulli, l’originale resta invariato e non viene creata alcuna copia.</li>
+            <li>Per confrontare le spese mese per mese, scegli <strong>Crea report</strong> nei risultati, assegna un nome e premi <strong>Salva report</strong>. Quando riapri il report, sKey applica i filtri salvati allo storico aggiornato.</li>
+            <li>Nel report, <strong>Elimina solo dal report</strong> esclude la voce dal calcolo e la conserva nello storico. <strong>Elimina completamente</strong> cancella il movimento anche dallo storico. Se elimini il report, i movimenti restano registrati.</li>
           </ul>
         </section>
       </div>

@@ -1,10 +1,11 @@
-import { ArrowLeftRight, CalendarDays, Search } from 'lucide-react'
+import { MonthYearPicker } from '../components/MonthYearPicker'
+import { ArrowLeftRight, Search } from 'lucide-react'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { DonutChart } from '../components/DonutChart'
 import { MovementList } from '../components/MovementList'
 import { ActionMenu } from '../components/ActionMenu'
 import { movementAllocations, movementHasSharedPortion, movementsForMonth, totalsByCategory, visibleMovements } from '../lib/calculations'
-import { formatDate, formatMoney, formatMonthYear, selectableMonths, todayISO } from '../lib/format'
+import { formatDate, formatMoney, selectableMonths, todayISO } from '../lib/format'
 import type { AppData, Movement, Transfer, User } from '../types'
 
 interface Props {
@@ -58,7 +59,7 @@ export function MovementsPage({ data, user, onEdit, onRepeat, onDelete, onEditTr
     <div className="page-heading"><div><h1>Spese ed Entrate</h1><p>Analizza spese, entrate e giro fondi.</p></div></div>
     <div className="movement-toolbar">
       <div className="tabs movement-tabs"><button aria-pressed={section === 'expense'} className={section === 'expense' ? 'active' : ''} onClick={() => setSection('expense')}>Spese</button><button aria-pressed={section === 'income'} className={section === 'income' ? 'active tab-income' : 'tab-income'} onClick={() => setSection('income')}>Entrate</button><button aria-pressed={section === 'shared'} className={section === 'shared' ? 'active' : ''} onClick={() => setSection('shared')}>Condivise</button><button aria-pressed={section === 'transfer'} className={section === 'transfer' ? 'active tab-transfer' : 'tab-transfer'} onClick={() => setSection('transfer')}>Giro fondi</button></div>
-      <label className="month-field"><CalendarDays /><select aria-label="Mese" value={month} onChange={(event) => setMonth(event.target.value)}>{monthOptions.map((option) => <option key={option} value={option}>{formatMonthYear(option)}</option>)}</select></label>
+      <MonthYearPicker value={month} options={monthOptions} onChange={setMonth} />
     </div>
     {section === 'transfer'
       ? <section className="transfer-summary"><span><ArrowLeftRight /></span><div><small>Fondi spostati nel mese</small><strong>{formatMoney(transferList.reduce((sum, transfer) => sum + transfer.amount, 0))}</strong></div></section>

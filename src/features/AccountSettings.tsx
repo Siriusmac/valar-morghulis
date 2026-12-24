@@ -1,8 +1,9 @@
 import {
   AlertTriangle, Check, ChevronRight, Download, KeyRound, Landmark, Mail, Plus, RefreshCw, ShieldCheck,
-  Trash2, UserRound, UserRoundCog, UsersRound,
+  Smartphone, Trash2, UserRound, UserRoundCog, UsersRound,
 } from 'lucide-react'
-import { useState } from 'react'
+import { defaults, MobileNavigation } from '../components/mobileNavigation'
+import { useContext, useState } from 'react'
 import { SecurityMethods } from './SecurityMethods'
 import { PERSONAL_WORKSPACE_ID, type FamilyMember, type FamilySession } from './CloudAccess'
 import type { PlatformAdminUserOverview } from './CloudAccess'
@@ -26,6 +27,7 @@ export function AccountSettings({ user, cloud, data, personalOnly = false, defau
         <UserRoundCog />
         <div><h2>{user.name}</h2><p>La gestione dell’account è disponibile quando l’app è collegata al servizio cloud.</p></div>
       </section>
+      <BarSettings />
     </div>
   }
 
@@ -46,6 +48,7 @@ export function AccountSettings({ user, cloud, data, personalOnly = false, defau
           defaultMovementAccountId={defaultMovementAccountId}
           onSave={onDefaultMovementAccountChange}
         /> : null}
+        <BarSettings />
         <FamilySwitcher cloud={cloud} />
         <SecuritySettings cloud={cloud} />
         <SecurityMethods api={cloud.security} />
@@ -492,4 +495,28 @@ function splitUserName(fullName: string) {
 
 function formatInvitationDate(value: string) {
   return new Intl.DateTimeFormat('it-IT').format(new Date(value))
+}
+
+function BarSettings() {
+  const bar = useContext(MobileNavigation)
+  if (!bar) return null
+  const { choices, selected, save } = bar
+  return <section className="settings-card">
+    <div className="settings-card__heading"><span><Smartphone /></span><div>
+      <h2>Barra smartphone</h2>
+      <p>Scegli le quattro voci da sinistra a destra. Se una voce è già presente, le due posizioni si scambiano.</p>
+    </div></div>
+    <div className="settings-form bar-settings">
+      {selected.map((id, index) => <label key={index}>Posizione {index + 1}
+        <select value={id} onChange={event => {
+          const choice = choices.find(item => item.id === event.target.value)
+          if (choice) save(selected.map((item, position) => position === index ? choice.id : item === choice.id ? id : item))
+        }}>
+          {choices.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+      </label>)}
+    </div>
+    <p className="settings-card__note">Le preferenze si salvano automaticamente nel tuo profilo.</p>
+    <button type="button" className="text-button" onClick={() => save(defaults)}>Ripristina barra predefinita</button>
+  </section>
 }

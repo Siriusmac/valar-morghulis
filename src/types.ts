@@ -322,6 +322,7 @@ export interface SearchReport {
 
 export interface AppData {
   version: 3
+  mobileNavigation?: Record<UserId, PageId[]>
   defaultMovementAccountIds?: Record<string, string>
   accounts: Account[]
   categories: Category[]
