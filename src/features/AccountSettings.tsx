@@ -49,15 +49,15 @@ export function AccountSettings({ user, cloud, data, personalOnly = false, defau
           onSave={onDefaultMovementAccountChange}
         /> : null}
         <BarSettings />
-        <SecuritySettings cloud={cloud} />
       </div>
-      <SecurityMethods api={cloud.security} />
-      <AccountDeletion cloud={cloud} />
+      <SecuritySettings cloud={cloud} />
       <div className="settings-column settings-column--family">
         {cloud.personalMode ? <PersonalWorkspaceCard /> : cloud.role === 'admin' ? <FamilyAdministration cloud={cloud} /> : <MemberFamilyCard cloud={cloud} />}
         <FamilySwitcher cloud={cloud} />
         <CreateFamily cloud={cloud} />
       </div>
+      <AccountDeletion cloud={cloud} />
+      <SecurityMethods api={cloud.security} />
     </div>
   </div>
 }

@@ -13,6 +13,29 @@ function renderPage() {
 }
 
 describe('MovementsPage', () => {
+  it('ordina le righe filtrate per data, importo e categoria in entrambi i versi', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 6, 31))
+    const data = structuredClone(defaultData)
+    data.movements = [data.movements[0], data.movements[2], data.movements[4]]
+    render(<MovementsPage data={data} user={users[0]} onEdit={vi.fn()} onDelete={vi.fn()} onEditTransfer={vi.fn()} onDeleteTransfer={vi.fn()} />)
+    const order = screen.getByLabelText('Ordina movimenti')
+    const names = () => screen.getAllByRole('article').map(row => row.querySelector('strong')?.textContent)
+    const [food, light, hotel] = data.movements.map(item => item.description)
+    expect(names()).toEqual([food, light, hotel])
+    for (const [value, expected] of Object.entries({
+      'date-asc': [hotel, light, food], 'date-desc': [food, light, hotel],
+      'category-asc': [hotel, food, light], 'category-desc': [light, food, hotel],
+      'amount-desc': [hotel, light, food], 'amount-asc': [food, light, hotel],
+    })) {
+      fireEvent.change(order, { target: { value } })
+      expect(names()).toEqual(expected)
+    }
+    fireEvent.change(screen.getByLabelText('Cerca nei movimenti del mese'), { target: { value: 'Parigi' } })
+    expect(names()).toEqual([hotel])
+    fireEvent.click(screen.getByRole('button', { name: 'Giro fondi' }))
+    expect(within(order).queryByText(/Categoria/)).toBeNull()
+  })
+
   it('inizializza il filtro sul mese locale corrente', () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 6, 31, 23, 30))
     expect(renderPage().value).toBe('2026-07')

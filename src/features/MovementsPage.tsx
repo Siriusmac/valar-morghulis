@@ -4,7 +4,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { DonutChart } from '../components/DonutChart'
 import { MovementList } from '../components/MovementList'
 import { ActionMenu } from '../components/ActionMenu'
-import { movementAllocations, movementHasSharedPortion, movementsForMonth, totalsByCategory, visibleMovements } from '../lib/calculations'
+import { movementAllocations, movementHasSharedPortion, movementsForMonth, sharedMovementAmount, totalsByCategory, visibleMovements } from '../lib/calculations'
 import { formatDate, formatMoney, selectableMonths, todayISO } from '../lib/format'
 import type { AppData, Movement, Transfer, User } from '../types'
 
@@ -22,6 +22,24 @@ export function MovementsPage({ data, user, onEdit, onRepeat, onDelete, onEditTr
   const [section, setSection] = useState<'expense' | 'income' | 'shared' | 'transfer'>('expense')
   const [month, setMonth] = useState(() => todayISO().slice(0, 7))
   const [query, setQuery] = useState('')
+  const [sort, setSort] = useState('date-desc')
+  const order = section === 'transfer' && sort.startsWith('category') ? 'date-desc' : sort
+  const direction = order.endsWith('asc') ? 1 : -1
+  const familyAccounts = new Set(data.accounts.filter(account => account.scope === 'family').map(account => account.id))
+  const amount = (item: Movement) => section === 'shared' && !familyAccounts.has(item.accountId)
+    ? sharedMovementAmount(item) : item.amount
+  const categoryNames = new Map(data.categories.map(category => [category.id, category.name]))
+  const categoryName = (item: Movement) => movementAllocations(item)
+    .map(part => categoryNames.get(part.categoryId) ?? 'Senza categoria').join(' · ')
+  const compare = (a: Movement | Transfer, b: Movement | Transfer) => {
+    const newest = b.date.localeCompare(a.date)
+    if (order.startsWith('date')) return -direction * newest
+    if ('type' in a && 'type' in b) {
+      if (order.startsWith('category')) return direction * categoryName(a).localeCompare(categoryName(b), 'it', { sensitivity: 'base' }) || newest
+      return direction * (amount(a) - amount(b)) || newest
+    }
+    return direction * (a.amount - b.amount) || newest
+  }
   const deferredQuery = useDeferredValue(query.toLowerCase())
   const visible = useMemo(() => visibleMovements(data, user.id), [data, user.id])
   const visibleAccountIds = useMemo(() => new Set(data.accounts
@@ -44,7 +62,7 @@ export function MovementsPage({ data, user, onEdit, onRepeat, onDelete, onEditTr
       const tag = movementAllocations(item).flatMap((allocation) => allocation.tagIds)
         .map((tagId) => data.tags.find((entry) => entry.id === tagId)?.name ?? '').join(' ')
       return `${item.description} ${item.comments ?? ''} ${category} ${beneficiary} ${sender} ${missingCounterparty} ${tag}`.toLowerCase().includes(deferredQuery)
-    }).toSorted((a, b) => b.date.localeCompare(a.date))
+    }).toSorted(compare)
   const transferList = transfers
     .filter((transfer) => transfer.date.startsWith(month))
     .filter((transfer) => {
@@ -52,7 +70,7 @@ export function MovementsPage({ data, user, onEdit, onRepeat, onDelete, onEditTr
       const to = data.accounts.find((account) => account.id === transfer.toAccountId)?.name ?? 'Conto non visibile'
       return `${transfer.description} ${from} ${to}`.toLowerCase().includes(deferredQuery)
     })
-    .toSorted((a, b) => b.date.localeCompare(a.date))
+    .toSorted(compare)
   const resultCount = section === 'transfer' ? transferList.length : list.length
 
   return <div className="page movements-page">
@@ -64,7 +82,21 @@ export function MovementsPage({ data, user, onEdit, onRepeat, onDelete, onEditTr
     {section === 'transfer'
       ? <section className="transfer-summary"><span><ArrowLeftRight /></span><div><small>Fondi spostati nel mese</small><strong>{formatMoney(transferList.reduce((sum, transfer) => sum + transfer.amount, 0))}</strong></div></section>
       : section === 'shared' ? <div className="shared-donuts"><DonutChart title="Spese condivise" data={chartExpense} tone="expense" compact /><DonutChart title="Entrate condivise" data={chartIncome} tone="income" compact /></div> : <DonutChart title={section === 'expense' ? 'Spese per categoria' : 'Entrate per categoria'} data={section === 'expense' ? chartExpense : chartIncome} tone={section} />}
-    <section className="movements-ledger"><div className="section-title-row"><div><h2>Movimenti</h2><p>{resultCount} {resultCount === 1 ? 'risultato' : 'risultati'} nel mese{section === 'shared' ? ' · importi condivisi' : ''}</p></div><label className="search-field"><Search /><input aria-label="Cerca nei movimenti del mese" placeholder={section === 'transfer' ? 'Cerca giro fondi o conto' : 'Cerca movimento o tag'} value={query} onChange={(e) => setQuery(e.target.value)} /></label></div>{section === 'transfer' ? <TransferList data={data} transfers={transferList} user={user} onEdit={onEditTransfer} onDelete={onDeleteTransfer} /> : <MovementList data={data} movements={list} user={user} onEdit={onEdit} onRepeat={onRepeat} onDelete={onDelete} sharedAmountsOnly={section === 'shared'} />}</section>
+    <section className="movements-ledger"><div className="section-title-row"><div><h2>Movimenti</h2><p>{resultCount} {resultCount === 1 ? 'risultato' : 'risultati'} nel mese{section === 'shared' ? ' · importi condivisi' : ''}</p></div>
+      <div className="ledger-tools">
+        <label className="month-field"><select aria-label="Ordina movimenti" value={order} onChange={event => setSort(event.target.value)}>
+          <option value="date-desc">Data · più recenti</option>
+          <option value="date-asc">Data · più lontani</option>
+          <option value="amount-desc">Importo · decrescente</option>
+          <option value="amount-asc">Importo · crescente</option>
+          {section !== 'transfer' && <>
+            <option value="category-asc">Categoria · A–Z</option>
+            <option value="category-desc">Categoria · Z–A</option>
+          </>}
+        </select></label>
+        <label className="search-field"><Search /><input aria-label="Cerca nei movimenti del mese" placeholder={section === 'transfer' ? 'Cerca giro fondi o conto' : 'Cerca movimento o tag'} value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+      </div>
+    </div>{section === 'transfer' ? <TransferList data={data} transfers={transferList} user={user} onEdit={onEditTransfer} onDelete={onDeleteTransfer} /> : <MovementList data={data} movements={list} preserveOrder user={user} onEdit={onEdit} onRepeat={onRepeat} onDelete={onDelete} sharedAmountsOnly={section === 'shared'} />}</section>
   </div>
 }
 

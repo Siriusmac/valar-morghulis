@@ -8,6 +8,7 @@ import type { AppData, Movement, Transfer, User } from '../types'
 interface Props {
   data: AppData
   movements: Movement[]
+  preserveOrder?: boolean
   user?: User
   onEdit?: (movement: Movement) => void
   repeatLabel?: 'Ripeti' | 'Duplica'
@@ -24,12 +25,13 @@ interface Props {
   movementAmount?: (movement: Movement) => number
 }
 
-export function MovementList({ data, movements, user, onEdit, onRepeat, repeatLabel = 'Ripeti', onDelete, onRequestDelete, onEditTransfer, onDeleteTransfer, compact = false, sharedAmountsOnly = false, transfers = [], transferAmount, accountId, movementAmount }: Props) {
+export function MovementList({ data, movements, preserveOrder = false, user, onEdit, onRepeat, repeatLabel = 'Ripeti', onDelete, onRequestDelete, onEditTransfer, onDeleteTransfer, compact = false, sharedAmountsOnly = false, transfers = [], transferAmount, accountId, movementAmount }: Props) {
   const hasActions = Boolean((onEdit && (onDelete || onRequestDelete)) || (onEditTransfer && onDeleteTransfer))
   const entries = [
     ...movements.map((movement) => ({ kind: 'movement' as const, date: movement.date, movement })),
     ...transfers.map((transfer) => ({ kind: 'transfer' as const, date: transfer.date, transfer })),
-  ].toSorted((a, b) => b.date.localeCompare(a.date))
+  ]
+  if (!preserveOrder) entries.sort((a, b) => b.date.localeCompare(a.date))
   if (!entries.length) return <div className="empty-state"><ArrowUpRight /><h3>Nessun movimento</h3><p>Non ci sono dati per questa selezione.</p></div>
   return <div className={`movement-list ${compact ? 'movement-list--compact' : ''} ${hasActions ? 'movement-list--editable' : ''}`}>
     {entries.map((entry) => {
