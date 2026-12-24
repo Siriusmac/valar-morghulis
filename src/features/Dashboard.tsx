@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowRight, Bell, CalendarDays, Check, ChevronRight, Clock3, HandCoins, Landmark, PenLine, ReceiptText, Scale, ShoppingBag, Trash2, UserRound, WalletCards, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, ChevronDown, UsersRound, Check, ChevronRight, Clock3, HandCoins, Landmark, PenLine, ReceiptText, Scale, ShoppingBag, Trash2, UserRound, WalletCards, X } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { PERSONAL_WORKSPACE_ID, type FamilyOption } from './CloudAccess'
 import { accountBalance, accountSpentForMonth, categoryBudgetForMonth, categorySpentForMonth, movementHasSharedPortion, sharedBalance, sharedExpensesByMember, sharedMovementAmount } from '../lib/calculations'
@@ -38,6 +38,9 @@ export function Dashboard({ data, user, members, contacts = [], purchases = [], 
   const multipleOthers = members.length > 2
   const shared = data.movements.filter((item) => movementHasSharedPortion(data, item)).toSorted((a, b) => b.date.localeCompare(a.date))
   const ownAccounts = data.accounts.filter((item) => item.scope === 'family' || item.ownerId === user.id)
+  const [visibleCount, setVisibleCount] = useState(4)
+  const [day, setDay] = useState<number>()
+  const latestExpenseMonth = shared.find(item => item.type === 'expense')?.date.slice(0, 7)
   const currentMonth = selectedMonth
   const monthOptions = selectableMonths(data.movements.map((movement) => movement.date), selectedMonth, todayMonth)
   const monthDate = new Date(`${currentMonth}-01T12:00:00`)
@@ -82,23 +85,31 @@ export function Dashboard({ data, user, members, contacts = [], purchases = [], 
   const nextBudgetMonth = addMonthsISO(`${currentMonth}-01`, 1).slice(0, 7)
 
   return (
-    <div className="page dashboard-page">
-      <div className={`page-heading${notificationCount ? ' page-heading--with-notifications' : ''}`}>
-        <div><h1>Ciao, {firstName(user.name)}</h1><p>{workspace?.personalMode ? 'Qui trovi la tua contabilità personale.' : 'Qui trovi il punto della situazione familiare.'}</p></div>
-        <div className="dashboard-heading-actions">
-          {workspace && workspace.families.length ? <label className="dashboard-family-selector">
-            <span>Vista condivisa</span>
-            <select value={workspace.familyId} onChange={(event) => void workspace.onSwitch(event.target.value)}>
-              <option value={PERSONAL_WORKSPACE_ID}>Solo personale</option>
-              {workspace.families.map((family) => <option key={family.id} value={family.id}>{family.name}</option>)}
-            </select>
-          </label> : null}
-          {!workspace?.personalMode ? <label className="month-field dashboard-month-field"><CalendarDays /><select aria-label="Mese del grafico condiviso" value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)}>{monthOptions.map((month) => <option key={month} value={month}>{formatMonthYear(month)}</option>)}</select></label> : null}
-        </div>
-      </div>
+    <div className="home">
+      <header className="home-title">
+        <h1>Bacheca</h1>
+        {workspace?.families.length ? <label className="home-choice">
+          {workspace.personalMode ? <UserRound /> : <UsersRound />}
+          <select aria-label="Vista condivisa" value={workspace.familyId} onChange={(event) => void workspace.onSwitch(event.target.value)}>
+            <option value={PERSONAL_WORKSPACE_ID}>Solo personale</option>
+            {workspace.families.map((family) => <option key={family.id} value={family.id}>{family.name}</option>)}
+          </select><ChevronDown />
+        </label> : <span className="home-greeting">Ciao, {firstName(user.name)}</span>}
+      </header>
+
+      <div className="home-grid">
+      <div className="home-overview">
+      {workspace?.personalMode ? <section className="home-private">
+        <UserRound /><h2>Contabilità personale</h2><p>I tuoi movimenti sono privati. Seleziona una famiglia per consultare le spese condivise.</p>
+      </section> : <section className="home-balance" aria-label="Saldo complessivo">
+        <p>{balance < 0 ? (multipleOthers ? 'Devi alla famiglia' : `Devi ${/^a/i.test(other.name.trim()) ? 'ad' : 'a'} ${firstName(other.name)}`) : balance > 0 ? (multipleOthers ? 'La famiglia deve a te' : `${firstName(other.name)} deve a te`) : 'Siete in pari'}</p>
+        <strong>{formatMoney(Math.abs(balance))}</strong>
+        <small>Saldo complessivo · Tutti i mesi</small>
+        {balance !== 0 && (members.length <= 2 || balance < 0) ? <button className="home-primary" onClick={onReimburse}><HandCoins />Registra rimborso</button> : null}
+      </section>}
 
       {notificationCount ? <section className="dashboard-notifications" aria-label="Notifiche">
-        <div className="dashboard-notifications__heading"><span><Bell /></span><div><h2>Notifiche</h2><p>Scadenze, richieste da confermare e avvisi sui budget</p></div><strong>{notificationCount}</strong></div>
+        <div className="home-line"><h2>Notifiche</h2><b>{notificationCount}</b></div>
         <div className="dashboard-notifications__grid">
           {recurringAlerts.map((item) => <button type="button" className="dashboard-notification dashboard-notification--action" key={`recurring-${item.id}`} onClick={() => onNavigate('scheduled')}>
             <span className="dashboard-notification__icon"><Clock3 /></span><span><strong>{item.type === 'expense' ? 'Pagamento' : 'Entrata'} {item.nextDate < todayISO() ? 'scaduto' : 'in scadenza'}</strong><small>{item.description} · {formatMoney(item.amount)} · {formatDate(item.nextDate)}{item.amountMode === 'variable' ? ' · importo da verificare' : ''}</small></span><ChevronRight />
@@ -125,7 +136,7 @@ export function Dashboard({ data, user, members, contacts = [], purchases = [], 
             const percentage = budget > 0 ? Math.round((spent / budget) * 100) : 0
             const alreadyCarried = (category.budgetCarryovers?.[nextBudgetMonth] ?? 0) === excess && excess > 0
             return <article className={`dashboard-notification dashboard-notification--budget ${exceeded ? 'dashboard-notification--exceeded' : ''}`} key={`budget-${category.id}`}>
-              <BudgetAlertDonut categoryName={category.name} percentage={percentage} /><span><strong>{exceeded ? `Budget superato per ${category.name}` : `Stai per raggiungere il budget per ${category.name}`}</strong><small>{formatMoney(spent)} su {formatMoney(budget)}{category.scope === 'family' ? ' · familiare' : ''}</small></span>{exceeded && onUpdateCategory ? <button type="button" className="text-button" disabled={alreadyCarried} onClick={() => onUpdateCategory({ ...category, budgetCarryovers: { ...(category.budgetCarryovers ?? {}), [nextBudgetMonth]: excess } })}>{alreadyCarried ? 'Già scalata' : 'Scala eccedenza'}</button> : null}
+              <BudgetAlertDonut categoryName={category.name} percentage={percentage} /><span><strong>{exceeded ? `Budget superato per ${category.name}` : `Stai per raggiungere il budget per ${category.name}`}</strong><small>{formatMoney(spent)} su {formatMoney(budget)} · {formatMonthYear(currentMonth)}{category.scope === 'family' ? ' · familiare' : ''}</small></span>{exceeded && onUpdateCategory ? <button type="button" className="text-button" disabled={alreadyCarried} onClick={() => onUpdateCategory({ ...category, budgetCarryovers: { ...(category.budgetCarryovers ?? {}), [nextBudgetMonth]: excess } })}>{alreadyCarried ? 'Già scalata' : 'Scala eccedenza'}</button> : null}
             </article>
           })}
           {accountLimitAlerts.map(({ account, limit, spent, exceeded }) => {
@@ -137,43 +148,42 @@ export function Dashboard({ data, user, members, contacts = [], purchases = [], 
         </div>
       </section> : null}
 
-      {workspace?.personalMode ? <section className="personal-workspace-card">
-        <span><UserRound /></span><div><h2>Contabilità personale</h2><p>I movimenti di questa vista sono privati. Seleziona una famiglia qui sopra quando vuoi consultare saldi e spese condivise.</p></div>
-      </section> : <section className="balance-zone">
-        <div className="balance-summary">
-          <span className={`balance-summary__icon ${balance >= 0 ? 'balance-summary__icon--positive' : ''}`}><Scale /></span>
-          <div>
-            <p>{balance < 0 ? (multipleOthers ? 'Devi alla famiglia' : `Devi a ${firstName(other.name)}`) : balance > 0 ? (multipleOthers ? 'La famiglia deve a te' : `${firstName(other.name)} deve a te`) : 'Siete in pari'}</p>
-            <strong className={balance > 0 ? 'positive-text' : ''}>{formatMoney(Math.abs(balance))}</strong>
-            <small>Il saldo si aggiorna automaticamente</small>
+      </div>
+      {!workspace?.personalMode ? <section className="home-chart">
+          <div className="home-line">
+            <h2>Spese condivise</h2>
+            <label className="home-choice"><select aria-label="Mese del grafico condiviso" value={selectedMonth} onChange={(event) => { setSelectedMonth(event.target.value); setDay(undefined) }}>{monthOptions.map((month) => <option key={month} value={month}>{formatMonthYear(month)}</option>)}</select><ChevronDown /></label>
           </div>
-          {balance !== 0 && (members.length <= 2 || balance < 0) ? <button className="text-button" onClick={onReimburse}>Registra rimborso <ArrowRight /></button> : null}
-        </div>
-        <div className="monthly-chart">
-          <div className="monthly-chart__heading">
-            <div className="section-title-row"><div><h2>Spese condivise del mese</h2><p>{formatMoney(monthlyTotal)} complessivi</p></div></div>
-            <div className="monthly-chart__controls">
+          <div className="home-chart-content">
+            <div className="home-line">
+              <strong>{formatMoney(monthlyChartView === 'daily' ? monthlyTotal : membersMonthlyTotal)}</strong>
               <div className="monthly-chart__switch" role="group" aria-label="Visualizzazione del grafico mensile">
                 <button type="button" aria-pressed={monthlyChartView === 'daily'} onClick={() => setMonthlyChartView('daily')}>Per giorno</button>
                 <button type="button" aria-pressed={monthlyChartView === 'members'} onClick={() => setMonthlyChartView('members')}>Per persona</button>
               </div>
             </div>
-          </div>
-          {monthlyChartView === 'daily' ? <>
-            <div className="bar-chart" aria-label={`Spese condivise del mese: ${formatMoney(monthlyTotal)}`}>
+          {monthlyChartView === 'daily' ? monthlyTotal === 0 ? <div className="home-empty">
+            <p>Nessuna spesa condivisa registrata questo mese.</p>
+            {latestExpenseMonth && latestExpenseMonth !== currentMonth && <button className="home-link" onClick={() => { setSelectedMonth(latestExpenseMonth); setDay(undefined) }}>Vai a {formatMonthYear(latestExpenseMonth)} <ArrowRight /></button>}
+          </div> : <>
+            <div className="home-chart-detail" aria-live="polite">{day ? `${day} ${monthLabel} · ${formatMoney(dailyTotals[day - 1])}` : 'Seleziona un giorno per vedere la spesa'}</div>
+            <div className="home-bars" aria-label={`Spese condivise del mese: ${formatMoney(monthlyTotal)}`}>
               {dailyTotals.map((amount, index) => (
                 <i
                   key={index}
                   role="img"
                   aria-label={`${String(index + 1).padStart(2, '0')} ${monthLabel}: ${formatMoney(amount)}`}
                   title={`${String(index + 1).padStart(2, '0')} ${monthLabel} · ${formatMoney(amount)}`}
-                  className={amount > 0 ? 'bar-chart__day bar-chart__day--active' : 'bar-chart__day'}
+                  data-selected={day === index + 1}
                   style={{ height: amount > 0 ? `${Math.max(5, (amount / dailyMaximum) * 100)}%` : '2px' }}
                 />
               ))}
-              {monthlyTotal === 0 ? <p className="bar-chart__empty">Nessuna spesa condivisa registrata questo mese.</p> : null}
+              <input aria-label="Giorno del mese" type="range" min="1" max={daysInMonth} value={day ?? 1}
+                aria-valuetext={`${day ?? 1} ${monthLabel}, ${formatMoney(dailyTotals[(day ?? 1) - 1])}`}
+                onFocus={() => setDay(current => current ?? 1)}
+                onChange={event => setDay(Number(event.target.value))} />
             </div>
-            <div className="chart-axis"><span>01</span><span>08</span><span>15</span><span>22</span><span>{daysInMonth}</span></div>
+            <div className="home-axis"><span>01</span><span>08</span><span>15</span><span>22</span><span>{daysInMonth}</span></div>
           </> : <div className="member-spending-chart" aria-label={`Spese anticipate dai membri: ${formatMoney(membersMonthlyTotal)}`}>
             {memberExpenseTotals.map((item) => {
               const member = members.find((candidate) => candidate.id === item.memberId)
@@ -188,12 +198,15 @@ export function Dashboard({ data, user, members, contacts = [], purchases = [], 
             <small className="member-spending-chart__note">Sono escluse le spese pagate direttamente con un conto condiviso.</small>
           </div>}
         </div>
-      </section>}
+      </section> : null}
 
-      {!workspace?.personalMode ? <section className="dashboard-section">
-        <div className="section-title-row"><div><h2>Ultimi movimenti condivisi</h2><p>Entrate e spese visibili a tutta la famiglia</p></div><button className="text-button" onClick={() => onNavigate('movements')}>Vedi tutti <ArrowRight /></button></div>
-        <div className="expense-list expense-list--dashboard">
-          {shared.slice(0, 4).map((movement) => {
+      {!workspace?.personalMode ? <section className="home-latest">
+        <div className="home-line"><h2>Movimenti condivisi</h2>
+          {shared.length > 4 && <button className="home-link" onClick={() => setVisibleCount(visibleCount >= shared.length ? 4 : visibleCount + 20)}>{visibleCount >= shared.length ? 'Riduci' : 'Mostra altri'}</button>}
+        </div>
+        <div className="home-list">
+          {!shared.length && <p className="home-empty">Qui appariranno i movimenti condivisi.</p>}
+          {shared.slice(0, visibleCount).map((movement) => {
             const category = data.categories.find((item) => item.id === movement.categoryId)
             const beneficiary = data.beneficiaries.find((item) => item.id === movement.beneficiaryId)
             const sender = data.senders.find((item) => item.id === movement.senderId)
@@ -201,30 +214,33 @@ export function Dashboard({ data, user, members, contacts = [], purchases = [], 
             const account = data.accounts.find((item) => item.id === movement.accountId)
             const displayedAmount = account?.scope === 'family' ? movement.amount : sharedMovementAmount(movement)
             return (
-              <article className="expense-row" key={movement.id}>
-                <span className="expense-row__icon" style={{ color: category?.color }}>{movement.type === 'income' ? <ArrowDownLeft /> : <ReceiptText />}</span>
-                <div className="expense-row__name"><strong>{movement.description}</strong><small>{movement.splits?.length ? `${movement.splits.length + 1} categorie` : category?.name} · {movement.type === 'income' ? sender?.name ?? 'Nessun mittente' : beneficiary?.name ?? 'Nessun beneficiario'}</small></div>
-                <div className="expense-row__payer"><small>{movement.type === 'income' ? 'Ricevuto da' : 'Pagato da'}</small><span>{member?.name}</span></div>
-                <time>{formatDate(movement.date)}</time>
-                <strong className={`expense-row__amount ${movement.type === 'income' ? 'positive-text' : ''}`} title="Quota condivisa">{movement.type === 'income' ? '+' : '−'}{formatMoney(displayedAmount)}</strong>
+              <article key={movement.id}>
+                <span>{movement.type === 'income' ? <ArrowDownLeft /> : <ReceiptText />}</span>
+                <div><strong>{movement.description}</strong>
+                  <small>{formatDate(movement.date)} · {firstName(member?.name ?? 'Membro')}</small>
+                  <small>{[movement.splits?.length ? `${movement.splits.length + 1} categorie` : category?.name, movement.type === 'income' ? sender?.name : beneficiary?.name].filter(Boolean).join(' · ')}</small>
+                </div>
+                <b className={movement.type === 'income' ? 'positive-text' : ''} title="Quota condivisa">{movement.type === 'income' ? '+' : '−'}{formatMoney(displayedAmount)}</b>
               </article>
             )
           })}
         </div>
       </section> : null}
 
-      <section className="dashboard-section">
-        <div className="section-title-row"><div><h2>I tuoi conti</h2><p>Il saldo include tutti i movimenti</p></div><button className="text-button" onClick={() => onNavigate('accounts')}>Gestisci <ArrowRight /></button></div>
-        <div className="account-rail">
+      <section className="home-accounts">
+        <div className="home-line"><h2>I tuoi conti</h2><button className="home-link" onClick={() => onNavigate('accounts')}>Gestisci <ChevronRight /></button></div>
+        <div className="home-list">
+          {!ownAccounts.length && <p className="home-empty">Non hai ancora aggiunto un conto.</p>}
           {ownAccounts.map((account) => (
             <article key={account.id}>
               <span>{account.type === 'bank' ? <Landmark /> : <WalletCards />}</span>
-              <div><strong>{account.name}</strong><small>{account.institution}</small></div>
+              <div><strong>{account.name}</strong><small>{[account.institution, account.scope === 'family' ? 'Condiviso' : 'Personale'].filter(Boolean).join(' · ')}</small></div>
               <b className={accountBalance(data, account.id) < 0 ? 'negative-text' : ''}>{formatMoney(accountBalance(data, account.id))}</b>
             </article>
           ))}
         </div>
       </section>
+      </div>
     </div>
   )
 }

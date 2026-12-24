@@ -72,10 +72,10 @@ describe('Dashboard workspace selector', () => {
 
     render(<Dashboard data={data} user={currentUser} members={[currentUser, otherUser]} onNavigate={vi.fn()} onReimburse={vi.fn()} />)
 
-    expect(screen.getByRole('heading', { name: 'Ciao, Simone' })).toBeTruthy()
-    expect(screen.getByText('Devi a Anna')).toBeTruthy()
+    expect(screen.getByText('Ciao, Simone')).toBeTruthy()
+    expect(screen.getByText('Devi ad Anna')).toBeTruthy()
     expect(screen.queryByText(/Simone Miotto/)).toBeNull()
-    expect(screen.queryByText(/Devi a Anna Bianchi/)).toBeNull()
+    expect(screen.queryByText(/Devi ad Anna Bianchi/)).toBeNull()
   })
 
   it('switches the shared dashboard between families', async () => {
@@ -98,8 +98,8 @@ describe('Dashboard workspace selector', () => {
       onSwitch: vi.fn(),
     }} />)
     expect(screen.getByRole('heading', { name: 'Contabilità personale' })).toBeTruthy()
-    expect(screen.queryByText('Spese condivise giornaliere')).toBeNull()
-    expect(screen.queryByText('Ultimi movimenti condivisi')).toBeNull()
+    expect(screen.queryByText('Spese condivise')).toBeNull()
+    expect(screen.queryByText('Movimenti condivisi')).toBeNull()
   })
 
   it('shows how much each member advanced for shared expenses in the current month', () => {
@@ -128,7 +128,7 @@ describe('Dashboard workspace selector', () => {
 
     const monthSelector = screen.getByLabelText('Mese del grafico condiviso') as HTMLSelectElement
     expect(monthSelector.tagName).toBe('SELECT')
-    expect(monthSelector.closest('.dashboard-heading-actions')).toBeTruthy()
+    expect(monthSelector.closest('.home-chart')).toBeTruthy()
     expect(document.querySelector('.monthly-chart__controls select')).toBeNull()
     expect(document.querySelector('.date-caption')).toBeNull()
     expect(document.querySelector('.monthly-chart .section-title-row > span')).toBeNull()
@@ -136,6 +136,28 @@ describe('Dashboard workspace selector', () => {
     expect(screen.getByRole('img', { name: /05 giugno: 42,00/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Per persona' }))
     expect(screen.getByRole('img', { name: /Simone: 42,00/ })).toBeTruthy()
+  })
+
+  it('keeps the balance and lets the user inspect a day or recover from an empty month', () => {
+    const data = structuredClone(defaultData)
+    data.movements = [{ ...data.movements[0], date: '2026-06-05', amount: 42 }]
+    render(<Dashboard data={data} user={users[0]} members={users} onNavigate={vi.fn()} onReimburse={vi.fn()} />)
+    const balance = screen.getByLabelText('Saldo complessivo').textContent
+    fireEvent.change(screen.getByLabelText('Mese del grafico condiviso'), { target: { value: '2026-05' } })
+    fireEvent.click(screen.getByRole('button', { name: /Vai a giugno 2026/ }))
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '5' } })
+    expect(screen.getByText(/5 giugno · 42,00/)).toBeTruthy()
+    expect(screen.getByLabelText('Saldo complessivo').textContent).toBe(balance)
+  })
+
+  it('expands shared history in place without exposing private movements', () => {
+    const data = structuredClone(defaultData)
+    render(<Dashboard data={data} user={users[0]} members={users} onNavigate={vi.fn()} onReimburse={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mostra altri' }))
+    expect(screen.getByText('Assegno familiare')).toBeTruthy()
+    expect(screen.queryByText('Hotel Parigi')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Riduci' }))
+    expect(screen.queryByText('Assegno familiare')).toBeNull()
   })
 
   it('shows actionable reimbursements first and opens the reimbursements page', () => {

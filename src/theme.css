@@ -1,0 +1,64 @@
+:root {
+  color-scheme: light;
+  --night: none;
+  --day: block;
+  --bg: light-dark(#f6f5f2, #16171b);
+  --sand: light-dark(#f0eeea, #303139);
+  --warning: light-dark(#805711, #ffd18b);
+  --warning-soft: light-dark(#fbf3e1, #392f20);
+  --danger-soft: light-dark(#fbedeb, #402729);
+  --transfer: light-dark(#405f80, #adceef);
+  --transfer-soft: light-dark(#eaf2fb, #223342);
+  --positive: light-dark(#356843, #87d59d);
+  --positive-soft: light-dark(#e9f0e8, #223b31);
+  --danger: light-dark(#a93d34, #ff9990);
+  --white: var(--surface);
+  --field-edge: light-dark(#d5d1cb, #545661);
+  --font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --surface: light-dark(#fff, #24262d);
+  --ink: light-dark(#14243a, #f5f4f2);
+  --muted: light-dark(#596575, #bec3cd);
+  --line: light-dark(#dededb, #3e4047);
+  --accent: light-dark(#aa4025, #ff9a79);
+  --accent-dark: var(--accent);
+  --accent-soft: light-dark(#f5e5dd, #4a2d24);
+  --on-accent: light-dark(white, #291a16);
+  --track: light-dark(#ededea, #373941);
+
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* An explicit appearance overrides the OS, including on the sign-in page. */
+:root[data-theme=dark] { color-scheme: dark; --night: block; --day: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { color-scheme: dark; --night: block; --day: none; }
+}
+:root .topbar { background: color-mix(in srgb,var(--bg) 88%,transparent); border: none; height: 72px; padding-inline: 4vw; gap: 8px; }
+:root .topbar__action, .home-primary, :root .fab {
+  border-radius: 40px; background: var(--accent); color: var(--on-accent); box-shadow: none;
+}
+:root .nav-item:not([aria-current]) svg { color: var(--muted); }
+:root .sidebar__top { background: #aa4025; border-color: transparent; }
+:root .sidebar__footer { border-color: var(--line); }
+:root .topbar .icon-button, :root .theme-toggle { color: var(--ink); width: 44px; height: 44px; }
+:root .topbar .sync-indicator { font-size: .75rem; }
+:root .brand__mark { border-radius: 24%; }
+.theme-toggle { display: grid; place-items: center; border: 0; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--surface); cursor: pointer; }
+.theme-toggle svg { width: 20px; display: var(--day); }
+.theme-toggle svg + svg { display: var(--night); }
+:root .sidebar { background: var(--surface); color: var(--ink); }
+:root .nav-item, :root .profile-mini { color: var(--ink); }
+:root .nav-item:hover, :root .profile-mini:hover { background: var(--track); }
+:root .nav-item[aria-current=page] { background: var(--accent-soft); color: var(--accent); border-radius: 12px; }
+:root .avatar { background: var(--accent-soft); color: var(--accent); }
+@media (max-width: 720px) {
+  :root .topbar { min-height: 54px; height: auto; padding: 5px 14px; flex-wrap: wrap; }
+  :root .topbar__action { display: grid; place-items: center; padding: 0; width: 44px; min-height: 44px; }
+  :root .topbar__action span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  :root .fab { display: none; }
+  :root .bottom-nav { inset: auto 14px calc(10px + env(safe-area-inset-bottom)) 14px; padding: 5px; background: color-mix(in srgb,var(--surface) 92%,transparent); border: 1px solid var(--line); border-radius: 38px; min-height: 64px; box-shadow: 0 4px 20px #14243a16; backdrop-filter: blur(20px); }
+  :root .bottom-nav__item[aria-current=page] { border-radius: 28px; box-shadow: none; }
+}

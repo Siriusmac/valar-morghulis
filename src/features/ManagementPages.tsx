@@ -326,8 +326,8 @@ export function BeneficiariesPage({
   )
   return <DirectoryPage title="Beneficiari e mittenti" subtitle="Negozi e fornitori per le spese, persone ed enti per le entrate." addLabel={`Nuovo ${singular}`} showForm={showForm} setShowForm={setShowForm}>
     <div className="tabs movement-tabs directory-tabs" aria-label="Tipo di anagrafica">
-      <button className={section === 'beneficiaries' ? 'active' : ''} onClick={() => changeSection('beneficiaries')}>Beneficiari</button>
-      <button className={section === 'senders' ? 'active tab-income' : 'tab-income'} onClick={() => changeSection('senders')}>Mittenti</button>
+      <button aria-pressed={section === 'beneficiaries'} className={section === 'beneficiaries' ? 'active' : ''} onClick={() => changeSection('beneficiaries')}>Beneficiari</button>
+      <button aria-pressed={section === 'senders'} className={section === 'senders' ? 'active tab-income' : 'tab-income'} onClick={() => changeSection('senders')}>Mittenti</button>
     </div>
     {showForm ? <InlineForm title={`Nuovo ${singular}`} onSubmit={submit} onCancel={() => setShowForm(false)}><label>Nome<input aria-label={`Nome nuovo ${singular}`} value={name} onChange={(e) => setName(e.target.value)} placeholder={section === 'beneficiaries' ? 'Es. Lidl, Amazon' : 'Es. Datore di lavoro, INPS'} autoFocus /></label><ScopeSelect value={scope} onChange={setScope} personalOnly={personalOnly} /></InlineForm> : null}
     {deletingItem ? <form className="directory-delete-form" onSubmit={confirmDeletion}>

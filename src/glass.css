@@ -1,0 +1,258 @@
+/* The warm light behind the controls fades out before the transaction lists. */
+:root {
+  --glass-edge: color-mix(in srgb, var(--surface) 56%, white 44%);
+  --glass-base: color-mix(in srgb, var(--surface) 64%, transparent);
+  --glass-light: linear-gradient(155deg, #ffffff35, transparent 36%, transparent 68%, #ffffff12);
+  --glass-shadow: inset 0 1px 1px var(--glass-edge), inset 0 -1px 1px #42150917,
+    0 0 0 1px #58250c0a, 0 4px 12px #4015000d, 0 1px 2px #40150012;
+  --glass-blur: saturate(155%) blur(20px);
+  --clay: #b34628;
+}
+.app-shell, .login-panel, .access-status {
+  background:
+    radial-gradient(ellipse 66% 350px at 103% -55px, #ffae7261, transparent 80%),
+    radial-gradient(ellipse 62% 290px at 87% -24px, #d95f3836, #dc623428 64%, #fff5e960 64.5%, transparent 65%),
+    radial-gradient(ellipse 85% 335px at 100% -30px, #ef794325, #e9804912 78%, #fff4e74d 78.4%, transparent 79%),
+    var(--bg);
+}
+:root .topbar {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 42%, transparent), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:root :is(.theme-toggle, .topbar .icon-button, .home-choice, .bottom-nav) {
+  background: var(--glass-light), var(--glass-base);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: none;
+}
+:root .home-choice { border-radius: 25px; padding: 0 13px; }
+:root .home-choice svg:last-child { right: 12px; }
+:root .home-choice select { field-sizing: content; }
+:root .home-choice:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+:root .home-choice select:focus-visible { outline: none; }
+:root :is(.home-primary, .button--primary) {
+  background:
+    linear-gradient(173deg, #ffffff20, transparent 36%, #58160010 70%, #ffb37723),
+    var(--accent);
+  box-shadow: inset 0 1.5px 1px #ffffff80, inset 0 -2px 3px #4e0a002b,
+    inset 0 0 0 1px #ffffff30, 0 1px 2px #5210002b, 0 5px 14px #9a321023;
+}
+:root .home :is(.home-chart-content, .home-list, .dashboard-notifications__grid) {
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: inset 0 1px var(--glass-edge), 0 2px 9px #28150907;
+}
+:root .home .monthly-chart__switch {
+  background: color-mix(in srgb, var(--track) 84%, transparent);
+  box-shadow: inset 0 1px 3px #210c0014;
+  border-radius: 24px;
+  padding: 4px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:root .home .monthly-chart__switch button {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 22px;
+}
+:root .home .monthly-chart__switch::before {
+  content: '';
+  position: absolute;
+  inset: 4px 50% 4px 4px;
+  background: var(--glass-light), color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: var(--glass-shadow);
+  border-radius: inherit;
+  z-index: -1;
+}
+:root .monthly-chart__switch:has(button:last-child[aria-pressed=true])::before { transform: translateX(100%); }
+:root .sidebar { background: color-mix(in srgb, var(--surface) var(--sidebar-opacity, 88%), transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+:root .sidebar__top { background: linear-gradient(125deg,#8c311c,var(--clay) 70%,#c05b39); }
+@media (min-width: 721px) {
+  :root .sidebar { --sidebar-opacity: 82%; }
+  :root .sidebar :is(.nav-item, .profile-mini) { border-radius: 28px; }
+}
+:root .nav-item[aria-current=page], :root .bottom-nav__item[aria-current=page] {
+  background: var(--glass-light), var(--accent-soft);
+  box-shadow: var(--glass-shadow);
+  border-radius: 28px;
+}
+:root .nav-item[aria-current=page]::before { display: none; }
+@media (max-width: 720px) {
+  :root .topbar { padding-block: 9px; }
+  :root .bottom-nav {
+    box-shadow: var(--glass-shadow), 0 8px 26px #240e0021;
+    background: var(--glass-light), color-mix(in srgb, var(--surface) 67%, transparent);
+    padding: 6px;
+  }
+  :root .bottom-nav__item { min-height: 51px; }
+  :root .home-choice { padding-inline: 10px; }
+  :root .home-choice svg:last-child { right: 9px; }
+  :root .home-title { margin-bottom: 13px; }
+  :root .home-chart > .home-line { margin-bottom: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .monthly-chart__switch::before { transition: transform 280ms cubic-bezier(.22,.85,.25,1.12); }
+  :root :is(.home-primary, .theme-toggle, .topbar__action, .bottom-nav__item) { transition: scale .18s ease; }
+  :root :is(.home-primary, .theme-toggle, .topbar__action, .bottom-nav__item):active { scale: .96; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .app-shell, .login-panel, .access-status { background: var(--bg); --glass-blur: none; --glass-base: var(--surface); --glass-light: none; }
+  :root :is(.topbar, .sidebar, .bottom-nav) { background: var(--surface); }
+  :root .home :is(.home-chart-content,.home-list,.dashboard-notifications__grid) { background: var(--surface); }
+  :root .home .monthly-chart__switch button[aria-pressed=true] { outline: 2px solid currentColor; }
+}
+
+/* Interactive surfaces carry the glass. Data and form fields stay opaque. */
+:root :is(.month-field, .search-field, .button--ghost:not(.button--danger), .modal__header .icon-button) {
+  border: 0;
+  background: var(--glass-light), var(--glass-base);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.button, .search-field, .month-field, .toast { border-radius: 999px; }
+.button { font-size: .9375rem; }
+:is(.month-field, .search-field) { min-height: 46px; padding-inline: 16px; }
+:is(.month-field,.search-field) :is(select,input) { font-size: .94rem; min-height: 44px; }
+:is(.search-field,.month-field,.amount-field > div):focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 24px;
+}
+:root :is(.tabs,.auth-switch) {
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 28px;
+  padding: 4px;
+  border: 0;
+  background: color-mix(in srgb,var(--track) 86%,transparent);
+  box-shadow: inset 0 1px 3px #210c0014;
+}
+:root .auth-switch { width: 100%; }
+:root :is(.tabs,.auth-switch) button {
+  border: 0;
+  border-radius: 24px;
+  min-height: 44px;
+  font-size: .9rem;
+  padding: 8px 16px;
+  font-weight: 550;
+  outline-offset: -3px;
+}
+:root :is(.tabs,.auth-switch) button.active {
+  background: var(--glass-light), var(--surface);
+  color: var(--ink);
+  box-shadow: var(--glass-shadow);
+  font-weight: 650;
+}
+:root :is(.action-menu__panel,.lookup-field__menu,.modal__header) {
+  background: var(--glass-light), color-mix(in srgb,var(--surface) 88%,transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.action-menu__panel, .lookup-field__menu { padding: 6px; border-radius: 19px; box-shadow: var(--glass-shadow), var(--shadow); }
+.action-menu__panel button, .lookup-field__menu button { min-height: 44px; font-size: .92rem; border-radius: 13px; }
+.action-menu__trigger, .row-disclosure, .modal__header .icon-button { width: 44px; height: 44px; }
+.modal-layer { -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+.modal { background: var(--bg); border-radius: 28px; }
+.modal__header { min-height: 68px; height: auto; padding-block: 10px; gap: 10px; }
+.modal__header h2 { font-size: 1.34rem; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.modal__header .icon-button { flex: none; }
+.modal__body .movement-type button { border-radius: 20px; min-height: 88px; }
+.modal__body .movement-type button strong { font-size: 1.25rem; }
+.modal__body .movement-type button small { font-size: .9rem; }
+.composer-choice--enter .movement-type button:nth-child(n) { animation-delay: 0s; }
+:root :is(.movement-list,.management-list,.budget-list,.directory-grid,.guide-index,.donut-section,
+  .recurring-card,.scheduled-plan,.loan-card,.loan-form,.reimbursement-review,.contact-invitation,
+  .inline-form,.budget-editor,.search-report-filters,.search-report-preview,.saved-search-report-grid article,
+  .report-picker,.settings-card,.login-card,.account-delete-form,.directory-delete-form,.directory-budget-form) {
+  border-radius: 22px;
+  box-shadow: inset 0 1px var(--glass-edge), 0 2px 9px #28150907;
+}
+:root :is(.movement-list,.management-list,.budget-list,.directory-grid,.guide-index,.donut-section) {
+  background: var(--surface);
+  padding-inline: clamp(14px,1.5vw,24px);
+  border: 0;
+}
+:root :is(.movement-row,.budget-row,.management-row):last-child { border-bottom: none; }
+:root .donut::after { background: var(--surface); }
+:root .donut-section { padding-block: 22px; margin-block: 18px; }
+:root .movement-toolbar { border: none; margin-top: 0; gap: 14px; flex-wrap: wrap; }
+:root .directory-tabs { margin-top: 0; }
+:root .page { padding: 6px 4vw 66px; overflow-wrap: anywhere; }
+:root .page-heading { gap: 16px; margin-bottom: 24px; min-height: 0; flex-wrap: wrap; }
+:root .search-reports-page .page-heading { margin-bottom: 0; }
+:root .page-heading h1 { font-size: 2.15rem; line-height: 1.14; letter-spacing: -.03em; }
+:root .page-heading p { font-size: .96rem; line-height: 1.42; }
+:root :is(.section-title-row,.donut-section,.settings-card__heading) h2 { font-size: 1.23rem; letter-spacing: -.025em; }
+:root :is(.section-title-row,.settings-card__heading,.inline-form,.budget-editor > div:first-child,.saved-search-report-grid) p,
+:root :is(.recurring-card,.management-row,.directory-grid,.scheduled-plan,.reimbursement-review,.loan-card,.movement-row__name,.account-option) small,
+:root :is(.movement-row time,.movement-row__meta small,.settings-card__note,.guide-index > div > p,.field-explanation) {
+  font-size: .825rem;
+  line-height: 1.38;
+}
+:root .guide-chapter :is(p,li) { font-size: 1rem; line-height: 1.6; }
+:root .guide-index a { font-size: .94rem; }
+:root :is(.movement-row__name strong,.movement-row__amount) { font-size: 1rem; }
+:root .scope-label { font-size: .78rem; }
+:root .movement-row__meta span { font-size: .83rem; }
+:root :is(.share-toggle,.installment-box,.split-box,.welfare-box,.sharing-edit-box,.account-option,
+ .reimbursement-recipient,.member-removal-choice,.balance-impact-choice,.optional-account-fields,.movement-detail-summary) { border-radius: 16px; }
+:root :is(form,.modal,.settings-card,.search-report-filters,.report-picker,.reimbursement-review,.search-report-save)
+ :is(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]), textarea,select):not(.amount-field input,.search-field input,.month-field select) {
+  border-radius: 13px;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: .96rem;
+}
+:root :is(.form-grid,.search-report-filter-grid,.settings-form,.expense-form,.login-card,.reimbursement-form,.inline-form,.budget-editor) label:not(.amount-field label,.share-toggle) { font-size: .875rem; }
+:root .amount-field input { background: transparent; letter-spacing: -.035em; }
+:root .amount-field input::placeholder { color: var(--muted); }
+:root :is(.share-toggle,.installment-toggle) strong { font-size: .97rem; }
+:root :is(.share-toggle,.installment-toggle) small { font-size: .83rem; }
+:root .login-story {
+  background: radial-gradient(ellipse at 92% 98%, #b64c29 0%, #702e22 35%, transparent 72%), #241e23;
+}
+:root .login-story :is(p,.login-story__foot) { color: #fff3ea; }
+:root .login-story h1 { font-size: clamp(2.4rem,4.4vw,4.75rem); line-height: 1.06; letter-spacing: -.035em; }
+:root .login-card { background: var(--surface); padding: clamp(20px,3vw,34px); }
+:root .login-card h2 { font-size: 2rem; letter-spacing: -.03em; }
+:root .login-card > p { font-size: .95rem; line-height: 1.45; }
+:root .brand--compact { display: flex; gap: 6px; }
+:root .brand--compact .brand__name { font-size: 1.37rem; color: var(--ink); }
+:root .brand--compact img { width: 38px; height: 38px; }
+@media (min-width: 721px) and (max-width: 1250px) {
+  .movement-list .movement-row { grid-template-columns: 38px minmax(110px,1fr) 100px 90px 96px 46px; gap: 8px; }
+  .movement-list .movement-row .movement-row__meta:nth-of-type(3), .movement-list .movement-row .scope-label { display: none; }
+  .shared-donuts { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 720px) {
+  :root .page { padding: 5px 17px 36px; }
+  :root .page-heading { gap: 12px; margin-bottom: 20px; }
+  :root .page-heading h1 { font-size: 2rem; }
+  :root .tabs { width: 100%; scrollbar-width: thin; }
+  :root .tabs button { font-size: clamp(.78rem, 3.5vw, .9rem); padding-inline: 6px; }
+  :root .modal { max-height: 94dvh; border-radius: 28px 28px 0 0; }
+  :root .modal__body { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  :root .login-panel { padding: 16px; }
+  :root .movement-row .scope-label { display: flex; grid-area: 2 / 1; width: 38px; font-size: 0; gap: 0; }
+  :root .movement-row .scope-label svg { width: 17px; }
+  :root .movement-row .row-actions { min-height: 44px; }
+  :root .movement-row { gap: 2px 8px; }
+  :root .movement-row time { font-size: .79rem; }
+  :root .toast { bottom: calc(var(--bottom-bar,64px) + 22px + env(safe-area-inset-bottom)); }
+  :root :is(.month-field,.search-field) :is(input,select), :root body form :is(input,select,textarea):not([type=checkbox],[type=radio],.amount-field input) { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root :is(.modal__header,.lookup-field__menu,.action-menu__panel,.topbar,.bottom-nav,.sidebar,.month-field,.search-field,.button--ghost) { background: var(--surface); }
+  .modal-layer { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root .tabs button.active { outline: 2px solid currentColor; }
+}

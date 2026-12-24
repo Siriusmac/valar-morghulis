@@ -1,0 +1,89 @@
+.home { max-width: 1190px; margin: auto; padding: 6px 4vw 66px; overflow-wrap: anywhere; }
+.home h1, .home h2 { font-family: inherit; font-weight: 700; line-height: 1.14; letter-spacing: -.03em; }
+.home h1 { font-size: 2.15rem; }
+.home h2 { font-size: 1.23rem; }
+.home-title, .home-line, .home-choice, .home-primary, .home-link { display: flex; align-items: center; gap: 8px; }
+.home-title,.home-line { justify-content: space-between; flex-wrap: wrap; }
+.home-title { margin-bottom: 24px; }
+.home-greeting { color: var(--muted); font-weight: 500; }
+.home-choice, .home-link { position: relative; color: var(--accent); min-height: 44px; font-size: .94rem; font-weight: 600; max-width: 100%; gap: 4px; }
+.home-choice select { appearance: none; background: transparent; color: inherit; border: 0; cursor: pointer; padding: 0 21px 0 0; height: 44px; min-width: 0; text-overflow: ellipsis; font-weight: inherit; }
+.home-choice svg:last-child { position: absolute; right: 0; pointer-events: none; width: 17px; }
+.home-choice svg:first-child { width: 20px; flex: none; }
+.home-choice option { color: #14243a; }
+.home-link { background: transparent; padding: 0; border: 0; cursor: pointer; }
+.home-link svg { width: 17px; }
+.home-grid { display: grid; gap: 26px 36px; grid-template-columns: minmax(0, .85fr) minmax(0,1.15fr); align-items: start; }
+.home-grid > * { min-width: 0; }
+.home-overview { display: grid; gap: 24px; }
+.home-balance, .home-private { padding: 16px 0 0; }
+.home-balance p { font-size: 1.18rem; font-weight: 550; }
+.home-balance strong { display: block; font-size: clamp(2.35rem,4vw,3.8rem); margin: 3px 0 6px; letter-spacing: -.04em; line-height: 1.16; }
+.home small, .home-private p, .home-empty, .home-chart-detail, .home-axis { color: var(--muted); font-size: .875rem; line-height: 1.4; }
+.home-primary { margin-top: 21px; width: 100%; border: 0; min-height: 50px; justify-content: center; font-weight: 600; cursor: pointer; }
+.home-primary:hover { filter: brightness(.93); }
+.home-primary svg { width: 21px; }
+.home .dashboard-notifications { gap: 0; border: none; padding: 0; background: transparent; margin: 0; }
+.home .dashboard-notifications__grid { grid-template-columns: 1fr; gap: 0; }
+.home .home-line b { border-radius: 20px; padding: 3px 9px; color: var(--accent); background: var(--accent-soft); font-size: .85rem; }
+.home .dashboard-notification { background: transparent; padding: 11px 0; border: 0; border-radius: 0; }
+.home .dashboard-notification strong { font-size: .95rem; }
+.home .dashboard-notification small { font-size: .84rem; white-space: normal; }
+.home .dashboard-notification .text-button { font-size: .82rem; min-height: 44px; color: var(--accent); }
+.home .dashboard-notification--exceeded strong { color: var(--danger); }
+.home .dashboard-notification:hover { transform: none; box-shadow: none; }
+.home .dashboard-notification--action:hover strong { color: var(--accent); }
+.home-chart-content, .home-list, .home .dashboard-notifications__grid { background: var(--surface); border-radius: 20px; padding: 0 17px; }
+.home .home-line { margin-bottom: 6px; min-height: 44px; }
+.home-chart-content { padding: 18px; }
+.home-chart-content .home-line strong { font-size: 1.55rem; letter-spacing: -.03em; }
+.home .monthly-chart__switch { background: var(--track); padding: 3px; border: 0; border-radius: 13px; }
+.home .monthly-chart__switch button { min-height: 38px; font-size: .855rem; font-weight: 550; padding: 0 12px; border-radius: 10px; }
+.home .monthly-chart__switch button[aria-pressed=true] { background: var(--surface); }
+.home-chart-detail { font-size: .82rem; margin-block: 9px 14px; }
+.home-bars { position: relative; display: flex; align-items: end; gap: 1%; height: 145px; background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 33.33%); }
+.home-bars i { flex: 1; background: var(--accent); border-radius: 4px 4px 0 0; }
+.home-bars:has([data-selected=true]) i:not([data-selected=true]) { opacity: .46; }
+.home-bars input[type=range] { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; margin: 0; padding: 0; border: 0; cursor: crosshair; }
+.home-bars input::-webkit-slider-thumb { appearance: none; width: 3.2%; height: 145px; background: transparent; }
+.home-bars input::-moz-range-thumb { border: none; background: transparent; }
+.home-axis { display: flex; justify-content: space-between; padding-top: 8px; font-size: .77rem; }
+.home-empty { display: grid; text-align: center; justify-items: center; align-content: center; min-height: 130px; }
+.home .member-spending-row strong { font-size: .95rem; font-weight: 600; color: var(--ink); font-family: inherit; }
+.home .member-spending-row i { background: var(--track); }
+.home .member-spending-chart { padding-inline: 0; }
+.home .member-spending-chart small { font-size: .81rem; }
+.home-latest { grid-column: 2; grid-row: 2; }
+.home-accounts { grid-column: 1; grid-row: 2; }
+.home-grid:not(:has(.home-chart)) { grid-template-columns: 1fr; }
+.home-list article { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 14px 0; }
+.home-list article + article, .home .dashboard-notification + .dashboard-notification { border-top: 1px solid var(--line); }
+.home-list article > span, .home .dashboard-notification__icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--accent); background: var(--accent-soft); }
+.home-list svg { width: 19px; }
+.home-list small { display: block; margin-top: 2px; font-size: .815rem; }
+.home-list strong, .home-list b { font-weight: 600; }
+.home-list b { text-align: right; max-width: 10em; }
+.home-list .negative-text { color: var(--danger); }
+@media (max-width: 1010px) {
+  .home-grid { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .home-latest, .home-accounts { grid-area: auto; }
+  .home { max-width: 750px; }
+  .home-title { margin-bottom: 8px; }
+  .home-balance strong { font-size: 2.8rem; }
+}
+@media (max-width: 720px) {
+  .home { padding: 5px 17px 30px; }
+  .home .monthly-chart__switch { width: 100%; }
+  .home .monthly-chart__switch button { flex: 1; min-height: 40px; }
+  .home-chart-content { padding: 14px; }
+  .home-chart-content .home-line { gap: 12px; }
+  .home-bars { height: 106px; }
+  .home-bars input::-webkit-slider-thumb { height: 106px; }
+  .home-list article { gap: 8px; }
+  .home-list b { max-width: 7em; }
+  .home .home-line h2 { font-size: 1.12rem; }
+  .home-choice, .home-link { font-size: .875rem; }
+  .home-title { gap: 2px 8px; }
+  .home-balance { padding-top: 8px; }
+  .home-greeting { margin-top: 4px; font-size: .92rem; }
+}

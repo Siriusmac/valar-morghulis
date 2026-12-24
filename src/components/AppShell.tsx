@@ -1,8 +1,9 @@
 import {
   BookOpen, Building2, CalendarClock, CheckCircle2, CloudOff, ContactRound, CreditCard, Download, Gauge, HandCoins, LayoutDashboard,
-  LoaderCircle, LogOut, Menu, Plus, ReceiptText, RefreshCw, SearchCheck, Tag, Tags, X,
+  LoaderCircle, LogOut, Moon, Sun, Menu, Plus, ReceiptText, RefreshCw, SearchCheck, Tag, Tags, X,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { toggleAppearance } from '../lib/appearance'
 import { Brand } from './Brand'
 import type { CloudSyncStatus } from '../lib/cloudSync'
 import type { PageId, User } from '../types'
@@ -119,6 +120,7 @@ export function AppShell({ children, page, user, registeredUserCount, contactsEn
           <div className="mobile-brand"><Brand compact /></div>
           {syncStatus ? <SyncIndicator status={syncStatus} onRetry={onRetrySync} /> : null}
           {onDownloadRecovery ? <button className="icon-button" aria-label="Scarica ultima copia di recupero" title="Scarica ultima copia di recupero" onClick={onDownloadRecovery}><Download /></button> : null}
+          <button type="button" className="theme-toggle" aria-label="Cambia aspetto" title="Cambia aspetto" onClick={toggleAppearance}><Moon /><Sun /></button>
           <button className="button button--primary topbar__action" onClick={onAddMovement}><Plus /> <span>Aggiungi movimento</span></button>
         </header>
         <div className="page-content" id={contentId} tabIndex={-1}>{children}</div>
