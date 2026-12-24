@@ -7,6 +7,8 @@
     0 0 0 1px #58250c0a, 0 4px 12px #4015000d, 0 1px 2px #40150012;
   --glass-blur: saturate(155%) blur(20px);
   --clay: #b34628;
+  /* Mean inset of a quarter-circle corner: r × (1 − π/4) ≈ 5px for our 22–26px radii. */
+  --optical-inset: 5px;
 }
 .app-shell, .login-panel, .access-status {
   background:
@@ -187,6 +189,18 @@
 :root .page { padding: 6px 4vw 66px; overflow-wrap: anywhere; }
 :root .page-heading { gap: 16px; margin-bottom: 24px; min-height: 0; flex-wrap: wrap; }
 :root .search-reports-page .page-heading { margin-bottom: 0; }
+/* Align exposed text with the perceived edge of the adjacent glass surface. */
+:is(.page-heading, .section-heading, .tag-report-toolbar) > div:first-child,
+:is(.movements-ledger, .scheduled-section, .search-report-results, .saved-search-reports) > .section-title-row > div:first-child,
+.home-title > h1,
+.home-line > h2,
+.home-balance > :is(p, strong, small) {
+  padding-inline-start: var(--optical-inset);
+}
+.home-line > .home-link,
+.home-title > .home-greeting {
+  padding-inline-end: var(--optical-inset);
+}
 :root .page-heading h1 { font-size: 2.15rem; }
 :root :is(h1, .login-card h2, .guide-page h2, .guide-index > div > span, .guide-note > strong, .guide-note--green > div > strong) {
   font-family: Caprasimo, Georgia, serif;

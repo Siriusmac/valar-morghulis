@@ -1,6 +1,45 @@
 # Handoff — sKey
 
-Aggiornato il 19 novembre 2026.
+Aggiornato il 25 dicembre 2026.
+
+## Allineamento ottico e stato della webapp — 25 dicembre 2026
+
+Il rilascio precedente su [www.skeyapp.com](https://www.skeyapp.com/) è
+`ebff16f` su `main`, [deploy Cloudflare Pages 7b02690f](https://7b02690f.valar-morghulis-web.pages.dev).
+Il progetto Pages si chiama `skey`. Il sottodominio storico è rimasto invariato.
+
+In `src/glass.css`, `--optical-inset` imposta un rientro di 5 px sui testi
+esterni che affiancano schede e selettori arrotondati. La misura è una scelta
+visiva di sKey, stimata sui raggi di 22–26 px. Per variarla, modificare la
+proprietà comune lasciando invariati i bordi dei riquadri e le aree di tocco.
+In Movimenti il titolo e il sottotitolo rientrano rispetto alle schede,
+mentre l’intestazione e il conteggio rientrano rispetto alla lista.
+Il rilascio riguarda solo la webapp e non richiede migrazioni.
+
+### Modifiche dal precedente aggiornamento del documento
+
+- `50aa396` introduce i rimborsi tramite lavoro e le azioni sui movimenti
+  trovati in Ricerca e report. La migrazione associata ai rimborsi è
+  `supabase/migrations/20261224120000_family_work_reimbursements.sql`.
+- `a262fcd` e `6028960` estendono Liquid Glass terracotta e Caprasimo,
+  aggiornano la guida e aggiungono la barra smartphone personalizzabile,
+  i selettori separati di mese e anno, la creazione di conti condivisi
+  per famiglie esistenti e la duplicazione dai risultati di ricerca.
+- `cd42e6e` anima riquadri e grafici alla prima comparsa, rispettando
+  la preferenza di movimento ridotto. Aggiorna il profilo nel menu,
+  i comandi di riga e il riquadro a due colonne per passkey e autenticatore.
+- `ebff16f` aggiunge l’ordinamento per data, importo e categoria.
+  In Condivise conta la quota mostrata. Giro fondi consente data e importo.
+  Corregge grafici, spaziature, filtri tablet e troncamento dei testi.
+  Su desktop Elimina account affianca Accesso e sicurezza.
+
+### Verifiche
+
+403 test su 48 file, lint e build cloud superati. Anteprima con dati demo
+in Chrome a 1180 e 390 px per l’allineamento ottico, con verifica aggiuntiva
+a 820 px per i filtri. Su Safari per iPad reale restano da controllare il
+cursore del grafico giornaliero e i campi Dal e Al nei due orientamenti.
+Per il client Apple nativo restano validi i riferimenti in `docs/xcode/`.
 
 ## Piani da 6 e 12 rate — rilascio web autorizzato il 19 novembre 2026
 
