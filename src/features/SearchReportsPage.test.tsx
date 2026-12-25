@@ -9,6 +9,22 @@ import { SearchReportsPage } from './SearchReportsPage'
 afterEach(cleanup)
 
 describe('SearchReportsPage', () => {
+  it('finds an archived reimbursement and requests cancellation separately from movement deletion', () => {
+    const data = structuredClone(defaultData)
+    data.reimbursements = [{ id: 'one', fromId: users[1].id, toId: users[0].id, amount: 20, date: '2020-08-29', authorId: users[1].id, status: 'confirmed' }]
+    data.settlementVisibility = { [users[0].id]: { 'reimbursement:one': 'archived' } }
+    const props = { members: users, onRepeatMovement: vi.fn(), user: users[0], onSaveReport: vi.fn(), onDeleteReport: vi.fn(), onEditMovement: vi.fn(), onDeleteMovement: vi.fn(), onCancelReimbursement: vi.fn() }
+    render(<SearchReportsPage data={data} {...props} />)
+    fireEvent.change(screen.getByPlaceholderText('Es. vacanza, bolletta, scuola'), { target: { value: 'Rimborso' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cerca' }))
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Elimina' }))
+      expect(props.onCancelReimbursement).toHaveBeenCalledWith('one')
+      expect(props.onDeleteMovement).not.toHaveBeenCalled()
+    } finally { confirm.mockRestore() }
+  })
+
   it('edits and confirms deletion directly in search results while keeping the active filter', () => {
     const data = structuredClone(defaultData)
     const props = { onRepeatMovement: vi.fn(), user: users[0], onSaveReport: vi.fn(), onDeleteReport: vi.fn(), onEditMovement: vi.fn(), onDeleteMovement: vi.fn() }
@@ -40,21 +56,22 @@ describe('SearchReportsPage', () => {
     expect(screen.getByText('0 movimenti trovati')).toBeTruthy()
   })
 
-  it('saves a filtered calendar year with twelve months and returns to manual dates', () => {
+  it('separates the annual report from custom filters and preserves manual dates', () => {
     const onSaveReport = vi.fn()
     render(<SearchReportsPage data={structuredClone(defaultData)} user={users[0]} onSaveReport={onSaveReport} onDeleteReport={vi.fn()} onEditMovement={vi.fn()} onDeleteMovement={vi.fn()} />)
     fireEvent.change(screen.getByPlaceholderText('Es. vacanza, bolletta, scuola'), { target: { value: 'bolletta' } })
-    const year = screen.getByRole('combobox', { name: 'Anno intero' }) as HTMLSelectElement
-    fireEvent.change(year, { target: { value: '2026' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Cerca' }))
+    fireEvent.change(screen.getByLabelText('Dal'), { target: { value: '2026-02-01' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Report per anno' }))
+    expect(screen.queryByLabelText('Dal')).toBeNull()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Anno' }), { target: { value: '2026' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crea report' }))
-    expect(screen.getByText(/Spese 2026 · totale annuo 72,00/)).toBeTruthy()
+    expect(screen.getByText(/Spese 2026 · totale annuo/)).toBeTruthy()
     expect(screen.getByRole('img', { name: /Grafico della spesa mensile/ }).children).toHaveLength(12)
     fireEvent.click(screen.getByRole('button', { name: 'Salva report' }))
-    expect(onSaveReport.mock.calls[0][0].filters).toMatchObject({ dateFrom: '2026-01-01', dateTo: '2026-12-31', query: 'bolletta' })
-    fireEvent.change(year, { target: { value: '2026' } })
-    fireEvent.change(screen.getByLabelText('Dal'), { target: { value: '2026-02-01' } })
-    expect(year.value).toBe('custom')
+    expect(onSaveReport.mock.calls[0][0].filters).toEqual({ dateFrom: '2026-01-01', dateTo: '2026-12-31', query: '', movementType: 'expense' })
+    fireEvent.click(screen.getByRole('tab', { name: 'Ricerca personalizzata' }))
+    expect(screen.getByDisplayValue('2026-02-01')).toBeTruthy()
+    expect(screen.getByDisplayValue('bolletta')).toBeTruthy()
   })
 
   it('filters descriptions and saves the report definition', () => {

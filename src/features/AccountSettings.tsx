@@ -1,3 +1,4 @@
+import { WebPushSettings } from './WebPushSettings'
 import {
   AlertTriangle, Check, ChevronRight, Download, KeyRound, Landmark, Mail, Plus, RefreshCw, ShieldCheck,
   Smartphone, Trash2, UserRound, UserRoundCog, UsersRound,
@@ -29,6 +30,7 @@ export function AccountSettings({ user, cloud, data, onDownloadRecovery, persona
         <div><h2>{user.name}</h2><p>La gestione dell’account è disponibile quando l’app è collegata al servizio cloud.</p></div>
       </section>
       <BarSettings />
+        <WebPushSettings />
       {onDownloadRecovery && <RecoveryDownload onDownload={onDownloadRecovery} />}
     </div>
   }
@@ -51,6 +53,7 @@ export function AccountSettings({ user, cloud, data, onDownloadRecovery, persona
           onSave={onDefaultMovementAccountChange}
         /> : null}
         <BarSettings />
+        <WebPushSettings />
         <SecuritySettings cloud={cloud} />
       </div>
       <div className="settings-column settings-column--family">

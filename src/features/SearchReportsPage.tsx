@@ -2,12 +2,16 @@ import { BarChart3, Bookmark, Check, ChevronDown, ChevronUp, Edit3, Search, Tras
 import { useDeferredValue, useId, useMemo, useState } from 'react'
 import { Modal } from '../components/Modal'
 import { MovementList } from '../components/MovementList'
-import { formatMoney, formatMonthYear, makeId, todayISO } from '../lib/format'
+import { formatDate, formatMoney, formatMonthYear, makeId, todayISO } from '../lib/format'
 import { visibleMovements } from '../lib/calculations'
-import { monthlyExpenseReport, searchMovements, searchReportMovementAmount } from '../lib/searchReports'
-import type { AppData, Movement, SearchReport, SearchReportFilters, User } from '../types'
+import { settlementHistory, searchSettlements, monthlyExpenseReport, searchMovements, searchReportMovementAmount } from '../lib/searchReports'
+import type { AppData, CommissionedPurchase, Movement, SearchReport, SearchReportFilters, User } from '../types'
 
 interface Props {
+  members?: User[]
+  purchases?: CommissionedPurchase[]
+  onRemoveFromHistory?: (key: string) => void
+  onCancelReimbursement?: (id: string) => Promise<void>
   data: AppData
   user: User
   onSaveReport: (report: SearchReport) => void
@@ -23,9 +27,10 @@ interface CounterpartyOption {
   type: 'beneficiary' | 'sender'
 }
 
-function initialDateRange(data: AppData, user: User) {
+function initialDateRange(data: AppData, user: User, datesOfSettlements: string[]) {
   const dates = visibleMovements(data, user.id)
     .map((movement) => movement.date)
+    .concat(datesOfSettlements)
     .toSorted()
   const today = todayISO()
   return { dateFrom: dates[0] ?? `${today.slice(0, 7)}-01`, dateTo: dates.at(-1) ?? today }
@@ -36,12 +41,25 @@ function fullYear({ dateFrom, dateTo }: SearchReportFilters) {
   return dateFrom === year + '-01-01' && dateTo === year + '-12-31' ? year : ''
 }
 
-function blankFilters(data: AppData, user: User): SearchReportFilters {
-  return { query: '', ...initialDateRange(data, user), movementType: 'all' }
+function blankFilters(data: AppData, user: User, datesOfSettlements: string[]): SearchReportFilters {
+  return { query: '', ...initialDateRange(data, user, datesOfSettlements), movementType: 'all' }
 }
 
-export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, onEditMovement, onRepeatMovement, onDeleteMovement }: Props) {
-  const [filters, setFilters] = useState<SearchReportFilters>(() => blankFilters(data, user))
+export function SearchReportsPage({ data, user, members, purchases, onRemoveFromHistory, onCancelReimbursement, onSaveReport, onDeleteReport, onEditMovement, onRepeatMovement, onDeleteMovement }: Props) {
+  const history = useMemo(() => settlementHistory(data, user.id, members ?? [], purchases ?? []), [data, user.id, members, purchases])
+  const [pendingId, setPendingId] = useState<string>()
+  const [historyError, setHistoryError] = useState('')
+  const cancel = async (id: string) => {
+    if (!onCancelReimbursement || !confirm('Chiedere all’altra persona di annullare il rimborso? I saldi cambieranno solo dopo la sua conferma.')) return
+    setPendingId(id)
+    setHistoryError('')
+    try { await onCancelReimbursement(id) }
+    catch { setHistoryError('Non è stato possibile richiedere l’annullamento. Riprova.') }
+    finally { setPendingId(undefined) }
+  }
+  const [annual, setAnnual] = useState(false)
+  const [year, setYear] = useState(() => todayISO().slice(0, 4))
+  const [filters, setFilters] = useState<SearchReportFilters>(() => blankFilters(data, user, history.map((item) => item.date)))
   const [searchedFilters, setSearchedFilters] = useState<SearchReportFilters>()
   const [reportFilters, setReportFilters] = useState<SearchReportFilters>()
   const [reportExpanded, setReportExpanded] = useState(false)
@@ -52,19 +70,19 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
   const deferredFilters = useDeferredValue(searchedFilters)
   const deferredReportFilters = useDeferredValue(reportFilters)
   const results = useMemo(() => deferredFilters ? searchMovements(data, user.id, deferredFilters) : [], [data, user.id, deferredFilters])
+  const settlements = useMemo(() => deferredFilters ? searchSettlements(history, deferredFilters) : [], [history, deferredFilters])
   const reportMatches = useMemo(() => deferredReportFilters ? searchMovements(data, user.id, deferredReportFilters) : [], [data, user.id, deferredReportFilters])
   const reportResults = useMemo(() => reportMatches.filter((movement) => !excludedMovementIds.includes(movement.id)), [reportMatches, excludedMovementIds])
   const monthly = useMemo(() => deferredReportFilters ? monthlyExpenseReport(data, reportResults, deferredReportFilters) : [], [data, reportResults, deferredReportFilters])
   const movementTotal = deferredReportFilters ? reportResults.reduce((sum, movement) => sum + searchReportMovementAmount(movement, deferredReportFilters), 0) : 0
   const chartTotal = monthly.reduce((sum, item) => sum + item.total, 0)
   const reportYear = deferredReportFilters && fullYear(deferredReportFilters)
-  const selectedYear = fullYear(filters)
   const years = useMemo(() => {
     const available = new Set(visibleMovements(data, user.id).map((movement) => movement.date.slice(0, 4)))
     available.add(todayISO().slice(0, 4))
-    if (selectedYear) available.add(selectedYear)
+    available.add(year)
     return [...available].sort().reverse()
-  }, [data, user.id, selectedYear])
+  }, [data, user.id, year])
   const maxMonthly = Math.max(...monthly.map((item) => item.total), 0)
   const savedReports = data.searchReports
     .filter((report) => report.ownerId === user.id)
@@ -80,7 +98,7 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
 
   const updateFilters = (patch: Partial<SearchReportFilters>) => setFilters((current) => ({ ...current, ...patch }))
   const reset = () => {
-    setFilters(blankFilters(data, user))
+    setFilters(blankFilters(data, user, history.map((item) => item.date)))
     setSearchedFilters(undefined)
     setReportFilters(undefined)
     setReportExpanded(false)
@@ -88,18 +106,31 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
     setEditingId(undefined)
     setExcludedMovementIds([])
   }
-  const startReport = () => {
-    if (!searchedFilters) return
-    setReportFilters(searchedFilters)
+  const switchMode = (next: boolean) => {
+    if (next === annual) return
+    setAnnual(next)
+    setReportFilters(undefined)
+    setSearchedFilters(undefined)
+    setReportExpanded(false)
+    setEditingId(undefined)
+    setExcludedMovementIds([])
+    setReportName('')
+  }
+  const startReport = (source: SearchReportFilters) => {
+    setReportFilters(source)
     setReportExpanded(true)
     setEditingId(undefined)
     setExcludedMovementIds([])
-    const year = fullYear(searchedFilters)
-    const query = searchedFilters.query.trim()
+    const year = fullYear(source)
+    const query = source.query.trim()
     setReportName(year || query ? ['Report', year, query].filter(Boolean).join(' · ') : 'Nuovo report')
   }
   const editReport = (report: SearchReport) => {
-    setFilters(report.filters)
+    const savedYear = fullYear(report.filters)
+    const annualOnly = Boolean(savedYear && !report.filters.query && !report.filters.categoryId && !report.filters.tagId && !report.filters.counterpartyId && report.filters.movementType === 'expense')
+    setAnnual(annualOnly)
+    if (annualOnly) setYear(savedYear)
+    else setFilters(report.filters)
     setSearchedFilters(undefined)
     setReportFilters(report.filters)
     setReportName(report.name)
@@ -167,7 +198,28 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
   return <div className="page search-reports-page">
     <div className="page-heading"><div><h1>Ricerca e report</h1><p>Trova i movimenti nello storico e confronta le spese mese per mese o per un anno intero.</p></div></div>
 
-    <form className="search-report-filters" aria-labelledby="search-report-filters-title" onSubmit={(event) => { event.preventDefault(); search() }}>
+    <div className="tabs report-tabs" role="tablist" aria-label="Modalità di ricerca">
+      <button type="button" role="tab" aria-selected={!annual} className={!annual ? 'active' : ''} onClick={() => switchMode(false)}>Ricerca personalizzata</button>
+      <button type="button" role="tab" aria-selected={annual} className={annual ? 'active' : ''} onClick={() => switchMode(true)}>Report per anno</button>
+    </div>
+    {annual ? <form className="search-report-filters" onSubmit={(event) => {
+      event.preventDefault()
+      startReport({ query: '', movementType: 'expense', dateFrom: year + '-01-01', dateTo: year + '-12-31' })
+    }}>
+      <div className="search-report-filter-actions annual-report-actions">
+        <label>Anno
+          <select value={year} onChange={(event) => {
+            setYear(event.target.value)
+            setReportFilters(undefined)
+            setReportExpanded(false)
+            setEditingId(undefined)
+          }}>
+            {years.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
+        <button type="submit" className="button button--primary"><BarChart3 />Crea report</button>
+      </div>
+    </form> : <form className="search-report-filters" aria-labelledby="search-report-filters-title" onSubmit={(event) => { event.preventDefault(); search() }}>
       <div className="section-title-row"><div><h2 id="search-report-filters-title">Cerca nello storico</h2><p>La parola viene cercata nella descrizione e nei commenti.</p></div><button type="button" className="text-button" onClick={reset}><X />Azzera filtri</button></div>
       <div className="search-report-filter-grid">
         <label className="lookup-field search-report-query"><span>Parola da cercare</span><span className="lookup-field__control"><Search /><input value={filters.query} onChange={(event) => updateFilters({ query: event.target.value })} placeholder="Es. vacanza, bolletta, scuola" /></span></label>
@@ -180,19 +232,9 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
       </div>
       {filters.dateFrom > filters.dateTo ? <p className="field-error" role="alert">La data iniziale deve precedere la data finale.</p> : null}
       <div className="search-report-filter-actions">
-        <label>Anno intero
-          <select value={selectedYear || "custom"} onChange={(event) => {
-            const year = event.target.value
-            updateFilters(year ? { dateFrom: year + '-01-01', dateTo: year + '-12-31' } : initialDateRange(data, user))
-          }}>
-            <option value="custom" disabled>Scegli anno</option>
-            {years.map((year) => <option key={year} value={year}>{year}</option>)}
-            <option value="">Tutto lo storico</option>
-          </select>
-        </label>
         <button type="submit" className="button button--primary" disabled={filters.dateFrom > filters.dateTo}><Search />Cerca</button>
       </div>
-    </form>
+    </form>}
 
     {deferredReportFilters ? <section className={`search-report-preview${reportExpanded ? '' : ' search-report-preview--collapsed'}`} aria-labelledby="search-report-preview-title">
       <div className="section-title-row"><div><h2 id="search-report-preview-title">{reportExpanded ? editingId ? 'Modifica report' : 'Nuovo report' : reportName || 'Report'}</h2><p>{reportExpanded ? <>{reportYear ? `Spese ${reportYear} · totale annuo` : 'Spesa mensile relativa ai movimenti filtrati · totale grafico'} {formatMoney(chartTotal)}</> : <>{reportResults.length} {reportResults.length === 1 ? 'movimento' : 'movimenti'} · totale {formatMoney(movementTotal)}</>}</p></div><button type="button" className="button button--secondary search-report-toggle" onClick={() => setReportExpanded((current) => !current)}>{reportExpanded ? <><ChevronUp />Riduci report</> : <><ChevronDown />Espandi report</>}</button></div>
@@ -206,10 +248,28 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
       </> : null}
     </section> : null}
 
-    {deferredFilters && !reportExpanded ? <section className="search-report-results">
-      <div className="section-title-row"><div><h2>Risultati</h2><p>{results.length} {results.length === 1 ? 'movimento trovato' : 'movimenti trovati'}</p></div><button type="button" className="button button--primary" onClick={startReport}><BarChart3 />Crea report</button></div>
+    {!annual && deferredFilters && !reportExpanded && (results.length > 0 || !settlements.length) ? <section className="search-report-results">
+      <div className="section-title-row"><div><h2>Risultati</h2><p>{results.length} {results.length === 1 ? 'movimento trovato' : 'movimenti trovati'}</p></div><button type="button" className="button button--primary" onClick={() => startReport(deferredFilters)}><BarChart3 />Crea report</button></div>
       <MovementList data={data} movements={results} user={user} onRepeat={onRepeatMovement} repeatLabel="Duplica" onEdit={onEditMovement} onDelete={onDeleteMovement} />
     </section> : null}
+
+    {!annual && !reportExpanded && settlements.length > 0 && <section className="search-report-results">
+      <div className="section-title-row"><div><h2>Rimborsi e prestiti</h2><p>Operazioni mostrate a parte per non duplicare le spese nel report.</p></div></div>
+      {historyError && <p className="field-error" role="alert">{historyError}</p>}
+      <div className="reimbursement-review-list">
+        {settlements.map((item) => <article className="reimbursement-review" key={item.key}>
+          <span><Bookmark /></span>
+          <div><strong>{item.label}</strong><small>{formatDate(item.date)} · {formatMoney(item.amount)}{item.pendingChange ? ' · Rettifica in attesa' : ''}</small></div>
+          <div className="reimbursement-review__actions">
+            {item.reimbursementId && onCancelReimbursement && !item.pendingChange
+              ? <button className="button button--ghost button--danger" disabled={Boolean(pendingId)} onClick={() => void cancel(item.reimbursementId!)}><Trash2 /> Elimina</button>
+              : !item.reimbursementId && onRemoveFromHistory && <button className="button button--ghost button--danger" onClick={() => {
+                if (confirm('Eliminare questa voce dal tuo storico personale? I saldi, i movimenti collegati e i dati dell’altra persona resteranno invariati.')) onRemoveFromHistory(item.key)
+              }}><Trash2 /> Elimina dallo storico</button>}
+          </div>
+        </article>)}
+      </div>
+    </section>}
 
     <section className="saved-search-reports">
       <div className="section-title-row"><div><h2>Report salvati</h2><p>{savedReports.length ? 'Riapri un report per aggiornare nome o filtri.' : 'Non hai ancora salvato report.'}</p></div></div>

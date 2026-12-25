@@ -2,6 +2,12 @@
 
 Aggiornato il 25 dicembre 2026.
 
+## Web Push, ricerca e archiviazione — 25 dicembre 2026
+
+Supabase di produzione già configurato. Migrazione 20261225190000 registrata, chiavi VAPID e Vault configurati, funzione web-push distribuita e due job Cron attivi. Prova di invio senza iscritti riuscita (HTTP 200), richiesta anonima respinta (401). Non rigenerare le chiavi al deploy web. Per la prova su dispositivo usare Impostazioni → Notifiche su questo dispositivo → Attiva notifiche → Invia notifica di prova. Vedi [procedura e controlli](docs/web-push.md).
+
+La ricerca personalizzata e il report per anno hanno schede separate. Archiviazione per utente per rimborsi confermati e prestiti saldati. La rimozione delle voci annullate riguarda il proprio elenco. Le rettifiche in sospeso tornano visibili. Per gli acquisti in attesa viene indicato il destinatario quando disponibile.
+
 ## Procedura per i prossimi deploy web — 25 dicembre 2026
 
 **Usare direttamente il pannello Cloudflare Pages in Safari.** Il commit

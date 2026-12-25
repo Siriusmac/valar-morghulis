@@ -261,7 +261,8 @@ function BudgetAlertDonut({ categoryName, percentage }: { categoryName: string; 
   ><strong>{percentage}%</strong></span>
 }
 
-export function ReimbursementReview({ reimbursement, data, user, members, onRespond, onRequestChange, onRespondChange, onWithdrawChange }: {
+export function ReimbursementReview({ action, reimbursement, data, user, members, onRespond, onRequestChange, onRespondChange, onWithdrawChange }: {
+  action?: React.ReactNode
   reimbursement: Reimbursement
   data: AppData
   user: User
@@ -307,17 +308,17 @@ export function ReimbursementReview({ reimbursement, data, user, members, onResp
         : message || 'Non è stato possibile aggiornare il rimborso.')
     } finally { setBusy(false) }
   }
-  const requestChange = async (kind: 'update' | 'delete') => {
+  const requestChange = async () => {
     if (!onRequestChange) return
     const amount = Number(editAmount.replace(',', '.'))
-    if (kind === 'update' && (!Number.isFinite(amount) || amount <= 0 || !editDate)) {
+    if (!Number.isFinite(amount) || amount <= 0 || !editDate) {
       setChangeError('Inserisci importo e data validi.')
       return
     }
     setChangeBusy(true); setChangeError('')
     try {
-      await onRequestChange(reimbursement.id, kind === 'delete' ? { kind } : {
-        kind, amount, date: editDate,
+      await onRequestChange(reimbursement.id, {
+        kind: 'update', amount, date: editDate,
         selectedAccountId: reimbursement.settlementMethod === 'purchase' ? undefined : editAccountId || undefined,
       })
       setEditing(false)
@@ -342,7 +343,8 @@ export function ReimbursementReview({ reimbursement, data, user, members, onResp
     <span><X /></span><div><strong>{isWork ? 'Compensazione per lavoro rifiutata' : 'Rimborso rifiutato'}</strong>{workDescription}<small>{formatMoney(reimbursement.amount)} · registrato da {author?.name ?? 'un membro'}</small>{reimbursement.rejectedAt ? <small>Ultima interazione: {formatDate(reimbursement.rejectedAt.slice(0, 10))}</small> : null}</div>
   </article>
   if (reimbursement.status === 'cancelled') return <article className="reimbursement-review reimbursement-review--rejected">
-    <span><Trash2 /></span><div><strong>{isWork ? 'Compensazione per lavoro annullata' : 'Rimborso annullato'}</strong>{workDescription}<small>{formatMoney(reimbursement.amount)} · Annullato · conservato nello storico</small>{reimbursement.cancelledAt ? <small>Ultima interazione: {formatDate(reimbursement.cancelledAt.slice(0, 10))}</small> : null}</div>
+    <span><Trash2 /></span><div><strong>{isWork ? 'Compensazione per lavoro annullata' : 'Rimborso annullato'}</strong>{workDescription}<small>{formatMoney(reimbursement.amount)} · Annullato</small>{reimbursement.cancelledAt ? <small>Ultima interazione: {formatDate(reimbursement.cancelledAt.slice(0, 10))}</small> : null}</div>
+    {action && <div className="reimbursement-review__actions">{action}</div>}
   </article>
   if (reimbursement.status !== 'pending') {
     const change = reimbursement.changeRequest
@@ -366,8 +368,8 @@ export function ReimbursementReview({ reimbursement, data, user, members, onResp
           ? <button type="button" className="button button--ghost" disabled={changeBusy || !onWithdrawChange} onClick={() => void withdrawChange()}><X /> Ritira richiesta</button>
           : <><button type="button" className="button button--ghost" disabled={changeBusy || !onRespondChange} onClick={() => void resolveChange(false)}><X /> Rifiuta rettifica</button><button type="button" className="button button--primary" disabled={changeBusy || !onRespondChange} onClick={() => void resolveChange(true)}><Check /> Approva rettifica</button></>
           : editing
-            ? <><button type="button" className="button button--ghost" disabled={changeBusy} onClick={() => { setEditing(false); setChangeError('') }}><X /> Annulla</button><button type="button" className="button button--primary" disabled={changeBusy || !onRequestChange} onClick={() => void requestChange('update')}><Check /> Invia modifica</button></>
-            : <>{!isWork ? <button type="button" className="button button--ghost" disabled={!onRequestChange} onClick={() => setEditing(true)}><PenLine /> Modifica</button> : null}<button type="button" className="button button--ghost button--danger" disabled={!onRequestChange} onClick={() => void requestChange('delete')}><Trash2 /> Elimina</button></>}
+            ? <><button type="button" className="button button--ghost" disabled={changeBusy} onClick={() => { setEditing(false); setChangeError('') }}><X /> Annulla</button><button type="button" className="button button--primary" disabled={changeBusy || !onRequestChange} onClick={() => void requestChange()}><Check /> Invia modifica</button></>
+            : <>{!isWork ? <button type="button" className="button button--ghost" disabled={!onRequestChange} onClick={() => setEditing(true)}><PenLine /> Modifica</button> : null}{action}</>}
       </div>
     </article>
   }

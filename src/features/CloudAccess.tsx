@@ -1,3 +1,4 @@
+import { currentSubscription, disablePush } from '../lib/webPush'
 import {
   ArrowRight, Check, Copy, Landmark, LoaderCircle, LockKeyhole, Mail, Plus, UserCheck, UserX, UsersRound,
 } from 'lucide-react'
@@ -130,6 +131,9 @@ export function CloudAccess({ children }: { children: (context: FamilySession) =
     const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return
       receivedAuthEvent = true
+      if (event === 'SIGNED_OUT' && 'serviceWorker' in navigator) {
+        void currentSubscription().then(subscription => subscription?.unsubscribe()).catch(() => undefined)
+      }
       if (event === 'PASSWORD_RECOVERY') {
         setLinkError(false)
         setRecovering(true)
@@ -927,7 +931,13 @@ function FamilyBootstrap({ session, children }: { session: Session; children: (c
       if (withdrawError) throw withdrawError
       await load(activeFamilyId)
     },
-    signOut: async () => { await supabase.auth.signOut() },
+    signOut: async () => {
+      if ('serviceWorker' in navigator) {
+        // Never block logout on a failed or slow push service.
+        await Promise.race([disablePush().catch(() => undefined), new Promise(resolve => setTimeout(resolve, 1500))])
+      }
+      await supabase.auth.signOut()
+    },
   })
 }
 

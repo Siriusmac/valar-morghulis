@@ -1,4 +1,4 @@
-import { Check, Clock3, HandCoins, Landmark, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { Archive, Check, Clock3, HandCoins, Landmark, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { ReimbursementReview } from './Dashboard'
 import { PurchaseReview } from './ContactsPage'
@@ -27,6 +27,7 @@ export interface LoanRepaymentDraft {
 }
 
 interface Props {
+  onVisibilityChange?: (key: string, visibility: 'archived' | 'removed') => void
   data: AppData
   user: User
   members: User[]
@@ -45,26 +46,50 @@ interface Props {
   onRespondLoanRepayment?: (repaymentId: string, accepted: boolean, selectedAccountId?: string, category?: Category) => Promise<void>
 }
 
-export function ReimbursementsPage({ data, user, members, contacts = [], purchases = [], onRespond, onRespondPurchase, onIssuePurchaseReimbursement, onRespondPurchaseReimbursement, onRequestChange, onRespondChange, onWithdrawChange, onCreateLoan, onRespondLoan, onCreateLoanRepayment, onRespondLoanRepayment }: Props) {
-  const expectedCount = data.reimbursements.filter((item) => item.toId === user.id).length
-    + purchases.filter((item) => isOrdinaryCommissionedPurchase(item) && item.payerId === user.id).length
-    + data.loans.filter((item) => item.lenderId === user.id).length
-  const owedCount = data.reimbursements.filter((item) => item.fromId === user.id).length
-    + purchases.filter((item) => isOrdinaryCommissionedPurchase(item) && item.recipientId === user.id).length
-    + data.loans.filter((item) => item.borrowerId === user.id).length
-  const [section, setSection] = useState<'expected' | 'owed'>(() => expectedCount === 0 && owedCount > 0 ? 'owed' : 'expected')
+export function ReimbursementsPage({ data, user, members, contacts = [], purchases = [], onVisibilityChange, onRespond, onRespondPurchase, onIssuePurchaseReimbursement, onRespondPurchaseReimbursement, onRequestChange, onRespondChange, onWithdrawChange, onCreateLoan, onRespondLoan, onCreateLoanRepayment, onRespondLoanRepayment }: Props) {
+  const visibility = data.settlementVisibility?.[user.id] ?? {}
+  const visibleReimbursements = data.reimbursements.filter((item) => {
+    const state = visibility['reimbursement:' + item.id]
+    if (item.changeRequest || item.status === 'pending') return true
+    if (item.status === 'cancelled') return state !== 'removed'
+    return !state
+  })
+  const visiblePurchases = purchases.filter((item) => {
+    if (!isOrdinaryCommissionedPurchase(item)) return false
+    const state = visibility['purchase:' + item.id]
+    if (item.reimbursementStatus === 'cancelled') return state !== 'removed'
+    return item.reimbursementStatus !== 'confirmed' || !state
+  })
+  const visibleLoans = data.loans.filter((item) => !visibility['loan:' + item.id] || !loanCompleted(data, item))
+  const expectedCount = visibleReimbursements.filter((item) => item.toId === user.id).length
+    + visiblePurchases.filter((item) => item.payerId === user.id).length
+    + visibleLoans.filter((item) => item.lenderId === user.id).length
+  const owedCount = visibleReimbursements.filter((item) => item.fromId === user.id).length
+    + visiblePurchases.filter((item) => item.recipientId === user.id).length
+    + visibleLoans.filter((item) => item.borrowerId === user.id).length
+  const action = (key: string, cancelled = false) => onVisibilityChange && (
+    cancelled
+      ? <button type="button" className="button button--ghost button--danger" onClick={() => {
+        if (confirm('Eliminare il rimborso annullato dal tuo elenco? I saldi e i dati dell’altra persona resteranno invariati.')) onVisibilityChange(key, 'removed')
+      }}><Trash2 /> Elimina</button>
+      : <button type="button" className="button button--secondary" onClick={() => onVisibilityChange(key, 'archived')}><Archive /> Archivia</button>
+  )
+  const [section, setSection] = useState<'expected' | 'owed'>(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('page') === 'reimbursements') return params.get('section') === 'owed' ? 'owed' : 'expected'
+    return expectedCount === 0 && owedCount > 0 ? 'owed' : 'expected'
+  })
   const [showLoanForm, setShowLoanForm] = useState(false)
   const [repayingLoanId, setRepayingLoanId] = useState<string>()
   const [busyPurchaseId, setBusyPurchaseId] = useState<string>()
   const [responseError, setResponseError] = useState('')
-  const reimbursements = data.reimbursements
+  const reimbursements = visibleReimbursements
     .filter((item) => section === 'expected' ? item.toId === user.id : item.fromId === user.id)
     .toSorted((left, right) => right.date.localeCompare(left.date))
-  const commissioned = purchases
-    .filter(isOrdinaryCommissionedPurchase)
+  const commissioned = visiblePurchases
     .filter((item) => section === 'expected' ? item.payerId === user.id : item.recipientId === user.id)
     .toSorted((left, right) => right.purchaseDate.localeCompare(left.purchaseDate))
-  const loans = data.loans
+  const loans = visibleLoans
     .filter((item) => section === 'expected' ? item.lenderId === user.id : item.borrowerId === user.id)
     .toSorted((left, right) => right.date.localeCompare(left.date))
   const personalAccounts = data.accounts.filter((account) => account.scope === 'personal' && account.ownerId === user.id)
@@ -90,6 +115,7 @@ export function ReimbursementsPage({ data, user, members, contacts = [], purchas
       {loans.map((loan) => <LoanCard
         key={loan.id}
         loan={loan}
+        action={loanCompleted(data, loan) && action('loan:' + loan.id)}
         data={data}
         user={user}
         members={members}
@@ -109,16 +135,17 @@ export function ReimbursementsPage({ data, user, members, contacts = [], purchas
         if (reimbursement.settlementMethod === 'purchase' && reimbursement.status === 'pending' && reimbursement.authorId !== user.id) {
           return <CommissionedReimbursementStatus key={reimbursement.id} amount={reimbursement.amount} status={linkedPurchase?.status ?? 'pending'} label="Acquisto da catalogare" />
         }
-        return <ReimbursementReview key={reimbursement.id} reimbursement={reimbursement} data={data} user={user} members={members} onRespond={onRespond} onRequestChange={onRequestChange} onRespondChange={onRespondChange} onWithdrawChange={onWithdrawChange} />
+        return <ReimbursementReview action={action('reimbursement:' + reimbursement.id, reimbursement.status === 'cancelled')} key={reimbursement.id} reimbursement={reimbursement} data={data} user={user} members={members} onRespond={onRespond} onRequestChange={onRequestChange} onRespondChange={onRespondChange} onWithdrawChange={onWithdrawChange} />
       })}
       {commissioned.map((purchase) => purchase.status === 'pending' && purchase.recipientId === user.id
         ? <PurchaseReview key={purchase.id} purchase={purchase} data={data} userId={user.id} payer={contacts.find((item) => item.id === purchase.payerId)} busy={busyPurchaseId === purchase.id} onRespond={(accepted, categoryId, accountId, category) => respondToPurchase(purchase, accepted, categoryId, accountId, category)} />
-        : <CommissionedPurchaseCard key={purchase.id} purchase={purchase} data={data} user={user} contacts={contacts} onIssue={onIssuePurchaseReimbursement} onRespond={onRespondPurchaseReimbursement} />)}
+        : <CommissionedPurchaseCard action={action('purchase:' + purchase.id, purchase.reimbursementStatus === 'cancelled')} key={purchase.id} purchase={purchase} data={data} user={user} contacts={contacts} onIssue={onIssuePurchaseReimbursement} onRespond={onRespondPurchaseReimbursement} />)}
     </div> : <div className="empty-state"><HandCoins /><h3>Nessun rimborso o prestito {section === 'expected' ? 'atteso' : 'dovuto'}</h3><p>Le richieste compariranno qui quando verranno registrate.</p></div>}
   </div>
 }
 
-function CommissionedPurchaseCard({ purchase, data, user, contacts, onIssue, onRespond }: {
+function CommissionedPurchaseCard({ action, purchase, data, user, contacts, onIssue, onRespond }: {
+  action?: React.ReactNode
   purchase: CommissionedPurchase
   data: AppData
   user: User
@@ -152,9 +179,9 @@ function CommissionedPurchaseCard({ purchase, data, user, contacts, onIssue, onR
       : <p className="field-explanation">Crea un conto personale per completare questa operazione.</p>
 
   if (purchase.status === 'rejected') return <CommissionedReimbursementStatus amount={purchase.amount} status="rejected" label={purchase.description} lastInteraction={lastInteraction} />
-  if (purchase.status === 'pending') return <CommissionedReimbursementStatus amount={purchase.amount} status="pending" label={purchase.description} lastInteraction={lastInteraction} />
-  if (reimbursementStatus === 'cancelled') return <CommissionedReimbursementStatus amount={purchase.amount} status="cancelled" label={purchase.description} lastInteraction={lastInteraction} />
-  if (reimbursementStatus === 'confirmed') return <CommissionedReimbursementStatus amount={purchase.amount} status="confirmed" label={purchase.description} lastInteraction={lastInteraction} />
+  if (purchase.status === 'pending') return <CommissionedReimbursementStatus amount={purchase.amount} status="pending" recipientName={recipient?.name} label={purchase.description} lastInteraction={lastInteraction} />
+  if (reimbursementStatus === 'cancelled') return <CommissionedReimbursementStatus action={action} amount={purchase.amount} status="cancelled" label={purchase.description} lastInteraction={lastInteraction} />
+  if (reimbursementStatus === 'confirmed') return <CommissionedReimbursementStatus action={action} amount={purchase.amount} status="confirmed" label={purchase.description} lastInteraction={lastInteraction} />
 
   if (purchase.recipientId === user.id && reimbursementStatus === 'not_issued') return <article className="reimbursement-review reimbursement-review--action">
     <span><HandCoins /></span><div><strong>{purchase.description}</strong><small>{formatMoney(purchase.amount)} · acquisto ricevuto e catalogato</small>{accountField('Dal tuo conto')}<small>Il conto verrà addebitato solo quando emetti il rimborso a {payer?.name ?? 'chi ha anticipato la spesa'}.</small>{error ? <small className="field-error" role="alert">{error}</small> : null}</div>{accounts.length ? <div className="reimbursement-review__actions"><button className="button button--primary" type="button" disabled={busy || !accountId || !onIssue} onClick={() => void act(() => onIssue!(purchase, accountId))}><Check /> Emetti rimborso</button></div> : null}
@@ -200,7 +227,13 @@ function LoanForm({ data, user, members, onSubmit, onCancel }: {
   </form>
 }
 
-function LoanCard({ loan, data, user, members, repaying, onToggleRepayment, onRespond, onCreateRepayment, onRespondRepayment }: {
+function loanCompleted(data: AppData, loan: Loan) {
+  return loan.status === 'confirmed' && loanOutstanding(data, loan) === 0
+    && !data.loanRepayments.some((item) => item.loanId === loan.id && item.status === 'pending')
+}
+
+function LoanCard({ action, loan, data, user, members, repaying, onToggleRepayment, onRespond, onCreateRepayment, onRespondRepayment }: {
+  action?: React.ReactNode
   loan: Loan
   data: AppData
   user: User
@@ -233,6 +266,7 @@ function LoanCard({ loan, data, user, members, repaying, onToggleRepayment, onRe
     {loan.status === 'pending' ? loan.borrowerId === user.id ? <div className="loan-card__decision">{accounts.length === 1 ? <label>Il tuo conto di destinazione<output>{accounts[0].name}</output></label> : accounts.length > 1 ? <label>Il tuo conto di destinazione<select value={accountId} onChange={(event) => setAccountId(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label> : <p className="field-explanation">Crea un conto personale per accettare il prestito.</p>}<div className="reimbursement-review__actions"><button className="button button--ghost" type="button" disabled={busy} onClick={() => respond(false)}><X /> Rifiuta</button>{accounts.length ? <button className="button button--primary" type="button" disabled={busy || !accountId} onClick={() => respond(true)}><Check /> Conferma prestito</button> : null}</div></div> : <small>In attesa della conferma di {borrower?.name ?? 'chi riceve il prestito'}.</small> : null}
     {loan.status === 'rejected' ? <small>Prestito rifiutato.</small> : null}
     {loan.status === 'confirmed' && loan.borrowerId === user.id && outstanding > 0 && canRepay ? <button className="button button--secondary loan-card__repay" type="button" onClick={onToggleRepayment}><RotateCcw /> Restituisci</button> : null}
+    {action && <div className="reimbursement-review__actions">{action}</div>}
     {repaying && onCreateRepayment ? <LoanRepaymentForm loan={loan} data={data} user={user} memberIds={members.map((member) => member.id)} onSubmit={onCreateRepayment} onCancel={onToggleRepayment} /> : null}
     {repayments.length ? <div className="loan-repayments"><strong>Restituzioni</strong>{repayments.map((repayment) => <LoanRepaymentRow key={repayment.id} repayment={repayment} data={data} user={user} onRespond={onRespondRepayment} />)}</div> : null}
     {error ? <small className="field-error">{error}</small> : null}
@@ -317,12 +351,15 @@ function reimbursementResponseMessage(reason: unknown) {
   return message || 'Non è stato possibile confermare il rimborso. Riprova tra poco.'
 }
 
-function CommissionedReimbursementStatus({ amount, status, label, lastInteraction }: {
+function CommissionedReimbursementStatus({ action, amount, status, label, lastInteraction, recipientName }: {
+  recipientName?: string
   amount: number
+  action?: React.ReactNode
   status: CommissionedPurchase['status'] | 'cancelled'
   label: string
   lastInteraction?: string
 }) {
-  const state = status === 'pending' ? 'In attesa di conferma' : status === 'confirmed' ? 'Confermato e registrato' : status === 'cancelled' ? 'Annullato' : 'Rifiutato'
-  return <article className={`reimbursement-review ${status === 'rejected' || status === 'cancelled' ? 'reimbursement-review--rejected' : ''}`}><span>{status === 'cancelled' ? <Trash2 /> : <HandCoins />}</span><div><strong>{label}</strong><small>{formatMoney(amount)} · {state}</small>{lastInteraction ? <small>Ultima interazione: {formatDate(lastInteraction.slice(0, 10))}</small> : null}</div></article>
+  const state = status === 'pending'
+    ? (recipientName ? `Acquisto in attesa di conferma da parte di ${recipientName}` : 'In attesa di conferma') : status === 'confirmed' ? 'Confermato e registrato' : status === 'cancelled' ? 'Annullato' : 'Rifiutato'
+  return <article className={`reimbursement-review ${status === 'rejected' || status === 'cancelled' ? 'reimbursement-review--rejected' : ''}`}><span>{status === 'cancelled' ? <Trash2 /> : <HandCoins />}</span><div><strong>{label}</strong><small>{formatMoney(amount)} · {state}</small>{lastInteraction ? <small>Ultima interazione: {formatDate(lastInteraction.slice(0, 10))}</small> : null}</div>{action && <div className="reimbursement-review__actions">{action}</div>}</article>
 }

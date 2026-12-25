@@ -322,6 +322,7 @@ export interface SearchReport {
 
 export interface AppData {
   version: 3
+  settlementVisibility?: Record<UserId, Record<string, 'archived' | 'removed'>>
   mobileNavigation?: Record<UserId, PageId[]>
   defaultMovementAccountIds?: Record<string, string>
   accounts: Account[]

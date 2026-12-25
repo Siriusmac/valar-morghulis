@@ -284,6 +284,8 @@ export function GuidePage() {
             <li>I rimborsi confermati possono essere corretti o annullati dall’autore, ma la rettifica diventa effettiva soltanto dopo la conferma reciproca.</li>
             <li>Lo storico indica esplicitamente richieste confermate o annullate e la data dell’ultima interazione; annullare un rimborso rimuove anche i movimenti contabili collegati per entrambe le parti.</li>
             <li>La sezione <strong>Rimborsi e prestiti</strong> separa quelli <strong>Attesi</strong> da quelli <strong>Dovuti</strong>.</li>
+            <li><strong>Archivia</strong> nasconde dal tuo elenco un rimborso confermato o un prestito restituito per intero. I saldi restano invariati. Ritrovi le operazioni in <strong>Ricerca personalizzata</strong> per data o descrizione. Per i rimborsi familiari puoi richiedere l’annullamento dallo storico. Per i prestiti saldati e i rimborsi per acquisti ordinari puoi rimuovere la voce dal tuo storico personale.</li>
+            <li>Se un rimborso è già annullato, <strong>Elimina</strong> lo rimuove dal tuo elenco senza modificare quello dell’altra persona.</li>
             <li>Un prestito sposta il capitale soltanto dopo la conferma del beneficiario e mostra sempre quanto resta da restituire.</li>
             <li>La restituzione può essere parziale, in denaro, tramite un acquisto catalogato dal prestatore oppure compensando un credito familiare realmente disponibile.</li>
             <li>La notifica viene inviata soltanto alla persona interessata e apre direttamente la conferma nel client Apple.</li>
@@ -338,6 +340,7 @@ export function GuidePage() {
             più famiglie in seguito e avere un ruolo diverso in ciascuna.
           </p>
           <ul>
+            <li>Dal profilo scegli <strong>Notifiche su questo dispositivo</strong> e premi <strong>Attiva notifiche</strong>. Autorizza il browser e invia una prova. Su iPhone e iPad aggiungi prima sKey alla schermata Home e aprila dall’icona. Ripeti su ciascun dispositivo. Gli avvisi delle ricorrenze arrivano fino a tre giorni prima della scadenza.</li>
             <li>Per personalizzare la <strong>Barra smartphone</strong>, apri il profilo in fondo al menu laterale. Scegli una voce per ciascuna delle quattro posizioni, da sinistra a destra. Se scegli una voce già presente, le due posizioni si scambiano.</li>
             <li>La scelta si salva nel tuo profilo. Puoi configurare la barra anche dal computer e ritrovarla sul telefono dopo la sincronizzazione. Per tornare alle quattro voci iniziali premi <strong>Ripristina barra predefinita</strong>.</li>
             <li>Gli amministratori possono rinominare la famiglia, invitare membri e reinviare o rimuovere inviti.</li>
@@ -364,7 +367,7 @@ export function GuidePage() {
           <ul>
             <li>Apri i tre punti accanto a un tuo movimento. Scegli <strong>Modifica</strong> per correggerlo oppure <strong>Elimina</strong> per cancellarlo dallo storico dopo la conferma.</li>
             <li>Con <strong>Duplica</strong> apri una copia con la data di oggi. Controlla importo, data e conto, poi premi <strong>Salva movimento</strong>. Se annulli, l’originale resta invariato e non viene creata alcuna copia.</li>
-            <li>Per un report annuale scegli un anno in <strong>Anno intero</strong> e premi <strong>Cerca</strong>. Le date coprono da gennaio a dicembre e gli altri filtri restano attivi. Puoi anche modificare le date a mano.</li>
+            <li>In <strong>Report per anno</strong> scegli l’anno e premi <strong>Crea report</strong> per vedere tutte le spese da gennaio a dicembre. Per filtrare le spese o cambiare le date usa <strong>Ricerca personalizzata</strong>.</li>
             <li>Per confrontare le spese mese per mese, scegli <strong>Crea report</strong> nei risultati, assegna un nome e premi <strong>Salva report</strong>. Quando riapri il report, sKey applica i filtri salvati allo storico aggiornato.</li>
             <li>Nel report, <strong>Elimina solo dal report</strong> esclude la voce dal calcolo e la conserva nello storico. <strong>Elimina completamente</strong> cancella il movimento anche dallo storico. Se elimini il report, i movimenti restano registrati.</li>
           </ul>

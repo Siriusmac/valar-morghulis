@@ -879,6 +879,17 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
+  const setSettlementVisibility = (key: string, visibility: 'archived' | 'removed') => {
+    setData((current) => ({
+      ...current,
+      settlementVisibility: {
+        ...current.settlementVisibility,
+        [user.id]: { ...current.settlementVisibility?.[user.id], [key]: visibility },
+      },
+    }))
+    setToast(visibility === 'archived' ? 'Archiviato. Puoi ritrovarlo in Ricerca e report.' : 'Eliminato dal tuo elenco')
+  }
+
   const content = page === 'dashboard' ? <Dashboard data={data} user={user} members={appUsers} contacts={contacts} purchases={contactData.purchases} onNavigate={setPage} onReimburse={() => setModal({ type: 'reimburse' })} onUpdateCategory={(category) => setData((current) => ({ ...current, categories: current.categories.map((item) => item.id === category.id ? category : item) }))} workspace={cloud ? {
     familyId: cloud.familyId,
     families: cloud.families,
@@ -893,7 +904,7 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
       onToggleRecurring={(id) => setData((current) => ({ ...current, recurringMovements: current.recurringMovements.map((item) => item.id === id ? { ...item, status: item.status === 'active' ? 'paused' : 'active' } : item) }))}
       onSkipRecurring={(id) => setData((current) => ({ ...current, recurringMovements: current.recurringMovements.map((item) => item.id === id ? advanceRecurringMovement(item) : item) }))}
       onConfirmRecurring={(recurring: RecurringMovement) => setModal({ type: 'movement', movement: recurringMovementDraft(recurring), recurringId: recurring.id })} />
-    : page === 'reimbursements' ? <ReimbursementsPage data={data} user={user} members={appUsers} contacts={contacts} purchases={contactData.purchases} onRespond={cloud ? respondToReimbursement : undefined} onRespondPurchase={cloud ? respondToPurchase : undefined} onIssuePurchaseReimbursement={cloud ? issuePurchaseReimbursement : undefined} onRespondPurchaseReimbursement={cloud ? respondToPurchaseReimbursement : undefined} onRequestChange={cloud ? requestReimbursementChange : undefined} onRespondChange={cloud ? respondToReimbursementChange : undefined} onWithdrawChange={cloud ? withdrawReimbursementChange : undefined} onCreateLoan={!cloud || !cloud.personalMode ? createLoan : undefined} onRespondLoan={!cloud || !cloud.personalMode ? respondToLoan : undefined} onCreateLoanRepayment={!cloud || !cloud.personalMode ? createLoanRepayment : undefined} onRespondLoanRepayment={!cloud || !cloud.personalMode ? respondToLoanRepayment : undefined} />
+    : page === 'reimbursements' ? <ReimbursementsPage onVisibilityChange={setSettlementVisibility} data={data} user={user} members={appUsers} contacts={contacts} purchases={contactData.purchases} onRespond={cloud ? respondToReimbursement : undefined} onRespondPurchase={cloud ? respondToPurchase : undefined} onIssuePurchaseReimbursement={cloud ? issuePurchaseReimbursement : undefined} onRespondPurchaseReimbursement={cloud ? respondToPurchaseReimbursement : undefined} onRequestChange={cloud ? requestReimbursementChange : undefined} onRespondChange={cloud ? respondToReimbursementChange : undefined} onWithdrawChange={cloud ? withdrawReimbursementChange : undefined} onCreateLoan={!cloud || !cloud.personalMode ? createLoan : undefined} onRespondLoan={!cloud || !cloud.personalMode ? respondToLoan : undefined} onCreateLoanRepayment={!cloud || !cloud.personalMode ? createLoanRepayment : undefined} onRespondLoanRepayment={!cloud || !cloud.personalMode ? respondToLoanRepayment : undefined} />
     : page === 'accounts' ? <AccountsPage {...common} families={cloud?.families ?? [{ id: 'demo', name: 'Famiglia demo' }]} activeFamilyId={cloud?.personalMode ? undefined : cloud?.familyId} canDeleteFamilyAccounts={!cloud || cloud.role === 'admin'} onDelete={deleteAccount} onAdd={async (account, familyId) => {
       if (cloud && account.scope === 'family') {
         if (!familyId) throw new Error('Scegli la famiglia del conto.')
@@ -924,7 +935,7 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
       setToast('Mittente aggiornato in tutti i movimenti')
     }} onDeleteSender={(id, replacementId) => deleteDirectory('sender', id, replacementId)} />
     : page === 'tags' ? <TagsPage {...common} onDelete={(id) => deleteDirectory('tag', id)} onAdd={(tag) => setData((current) => ({ ...current, tags: [...current.tags, tag] }))} onUpdate={(tag) => setData((current) => ({ ...current, tags: current.tags.map((item) => item.id === tag.id ? tag : item) }))} onAddReport={(tagId) => setData((current) => ({ ...current, tagReportIds: current.tagReportIds.includes(tagId) ? current.tagReportIds : [...current.tagReportIds, tagId] }))} onRemoveReport={(tagId) => setData((current) => ({ ...current, tagReportIds: current.tagReportIds.filter((id) => id !== tagId) }))} />
-    : page === 'search-reports' ? <SearchReportsPage data={data} user={user} onRepeatMovement={repeatMovement} onEditMovement={(movement) => setModal({ type: 'movement', movement })} onDeleteMovement={deleteMovement} onDeleteReport={(reportId) => setData((current) => ({ ...current, searchReports: current.searchReports.filter((report) => report.id !== reportId) }))} onSaveReport={(report) => setData((current) => ({ ...current, searchReports: current.searchReports.some((item) => item.id === report.id) ? current.searchReports.map((item) => item.id === report.id ? report : item) : [...current.searchReports, report] }))} />
+    : page === 'search-reports' ? <SearchReportsPage members={appUsers} purchases={contactData.purchases} onRemoveFromHistory={(key) => setSettlementVisibility(key, 'removed')} onCancelReimbursement={cloud ? (id) => requestReimbursementChange(id, { kind: 'delete' }) : undefined} data={data} user={user} onRepeatMovement={repeatMovement} onEditMovement={(movement) => setModal({ type: 'movement', movement })} onDeleteMovement={deleteMovement} onDeleteReport={(reportId) => setData((current) => ({ ...current, searchReports: current.searchReports.filter((report) => report.id !== reportId) }))} onSaveReport={(report) => setData((current) => ({ ...current, searchReports: current.searchReports.some((item) => item.id === report.id) ? current.searchReports.map((item) => item.id === report.id ? report : item) : [...current.searchReports, report] }))} />
     : page === 'contacts' && cloud ? <ContactsPage data={data} user={user} contacts={contacts} invitations={contactData.invitations} purchases={contactData.purchases} onInvite={sendContactInvite} onWithdrawInvitation={withdrawContactInvite} onRemove={deleteContact} onRespond={respondToPurchase} onShowMovements={showMovements} />
     : page === 'guide' ? <GuidePage />
     : <AccountSettings user={user} onDownloadRecovery={recoveryCopy || localArchives.length ? downloadRecoveryArchive : undefined} cloud={cloud} data={data} personalOnly={Boolean(cloud?.personalMode)} defaultMovementAccountId={defaultMovementAccountId} onDefaultMovementAccountChange={setDefaultMovementAccount} />

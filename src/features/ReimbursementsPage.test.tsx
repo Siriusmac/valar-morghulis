@@ -124,13 +124,34 @@ describe('ReimbursementsPage', () => {
     await waitFor(() => expect(onWithdrawChange).toHaveBeenCalledWith('change-one'))
   })
 
-  it('keeps an approved cancellation in history without further actions', () => {
+  it('archives a confirmed reimbursement only for the current participant', () => {
+    const data = structuredClone(defaultData)
+    data.reimbursements = [{ id: 'one', fromId: users[1].id, toId: users[0].id, amount: 20, date: '2026-08-29', authorId: users[1].id, status: 'confirmed' }]
+    const onVisibilityChange = vi.fn()
+    const props = { data, members: users, onVisibilityChange }
+    const { rerender } = render(<ReimbursementsPage {...props} user={users[0]} />)
+    expect(screen.queryByRole('button', { name: 'Elimina' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Archivia' }))
+    expect(onVisibilityChange).toHaveBeenCalledWith('reimbursement:one', 'archived')
+    data.settlementVisibility = { [users[0].id]: { 'reimbursement:one': 'archived' } }
+    rerender(<ReimbursementsPage {...props} user={users[0]} />)
+    expect(screen.getByRole('tab', { name: 'Attesi 0' })).toBeTruthy()
+    rerender(<ReimbursementsPage {...props} user={users[1]} />)
+    expect(screen.getByRole('tab', { name: 'Dovuti 1' })).toBeTruthy()
+  })
+
+  it('allows removal of a cancelled reimbursement after confirmation', () => {
     const data = structuredClone(defaultData)
     data.reimbursements = [{ id: 'cancelled-reimbursement', fromId: users[1].id, toId: users[0].id, amount: 20, date: '2026-08-29', authorId: users[1].id, status: 'cancelled' }]
-    render(<ReimbursementsPage data={data} user={users[0]} members={users} onRequestChange={vi.fn()} />)
+    const onVisibilityChange = vi.fn()
+    render(<ReimbursementsPage data={data} user={users[0]} members={users} onVisibilityChange={onVisibilityChange} />)
     expect(screen.getByText('Rimborso annullato')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Modifica' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Elimina' })).toBeNull()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Elimina' }))
+      expect(onVisibilityChange).toHaveBeenCalledWith('reimbursement:cancelled-reimbursement', 'removed')
+    } finally { confirm.mockRestore() }
   })
 
   it('shows the cloud error when purchase cataloguing fails', async () => {
@@ -239,9 +260,14 @@ describe('ReimbursementsPage loans', () => {
       date: '2026-09-02', description: 'Prima parte', authorId: 'anna', method: 'money',
       fromAccountId: 'anna-bank', toAccountId: 'simone-bank', status: 'confirmed',
     }]
-    render(<ReimbursementsPage data={data} user={users[0]} members={users} />)
-
+    const props = { data, user: users[0], members: users, onVisibilityChange: vi.fn() }
+    const { rerender } = render(<ReimbursementsPage {...props} />)
     expect(screen.getByText('Prestito test')).toBeTruthy()
     expect(screen.getByText(/65,00/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Archivia' })).toBeNull()
+    data.loanRepayments[0].amount = 100
+    rerender(<ReimbursementsPage {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Archivia' }))
+    expect(props.onVisibilityChange).toHaveBeenCalledWith('loan:loan-1', 'archived')
   })
 })

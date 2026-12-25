@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { loadEnv } from 'vite'
 
 const projectDirectory = fileURLToPath(new URL('../', import.meta.url))
+const worker = await readFile(new URL('../dist/push-sw.js', import.meta.url), 'utf8')
+if (!worker.includes('notificationclick')) throw new Error('Service worker Web Push mancante o incompleto')
 const environment = loadEnv('production', projectDirectory, '')
 const supabaseUrl = environment.VITE_SUPABASE_URL?.trim()
 const supabaseAnonKey = environment.VITE_SUPABASE_ANON_KEY?.trim()

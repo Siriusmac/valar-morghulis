@@ -117,6 +117,7 @@ export function mergeAppData(remote: Partial<AppData>, local: AppData, fallbackD
   const remoteData = hydrateData(remote, fallbackData)
   return hydrateData({
     ...remoteData,
+    settlementVisibility: { ...remoteData.settlementVisibility, ...local.settlementVisibility },
     mobileNavigation: { ...remoteData.mobileNavigation, ...local.mobileNavigation },
     defaultMovementAccountIds: { ...(remoteData.defaultMovementAccountIds ?? {}), ...(local.defaultMovementAccountIds ?? {}) },
     accounts: mergePreferredById(local.accounts, remoteData.accounts),
