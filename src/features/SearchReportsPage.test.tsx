@@ -40,6 +40,23 @@ describe('SearchReportsPage', () => {
     expect(screen.getByText('0 movimenti trovati')).toBeTruthy()
   })
 
+  it('saves a filtered calendar year with twelve months and returns to manual dates', () => {
+    const onSaveReport = vi.fn()
+    render(<SearchReportsPage data={structuredClone(defaultData)} user={users[0]} onSaveReport={onSaveReport} onDeleteReport={vi.fn()} onEditMovement={vi.fn()} onDeleteMovement={vi.fn()} />)
+    fireEvent.change(screen.getByPlaceholderText('Es. vacanza, bolletta, scuola'), { target: { value: 'bolletta' } })
+    const year = screen.getByRole('combobox', { name: 'Anno intero' }) as HTMLSelectElement
+    fireEvent.change(year, { target: { value: '2026' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cerca' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Crea report' }))
+    expect(screen.getByText(/Spese 2026 · totale annuo 72,00/)).toBeTruthy()
+    expect(screen.getByRole('img', { name: /Grafico della spesa mensile/ }).children).toHaveLength(12)
+    fireEvent.click(screen.getByRole('button', { name: 'Salva report' }))
+    expect(onSaveReport.mock.calls[0][0].filters).toMatchObject({ dateFrom: '2026-01-01', dateTo: '2026-12-31', query: 'bolletta' })
+    fireEvent.change(year, { target: { value: '2026' } })
+    fireEvent.change(screen.getByLabelText('Dal'), { target: { value: '2026-02-01' } })
+    expect(year.value).toBe('custom')
+  })
+
   it('filters descriptions and saves the report definition', () => {
     const onSaveReport = vi.fn()
     render(<SearchReportsPage data={structuredClone(defaultData)} user={users[0]} onSaveReport={onSaveReport} onDeleteReport={vi.fn()} onEditMovement={vi.fn()} onDeleteMovement={vi.fn()} />)

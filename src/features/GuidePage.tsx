@@ -364,6 +364,7 @@ export function GuidePage() {
           <ul>
             <li>Apri i tre punti accanto a un tuo movimento. Scegli <strong>Modifica</strong> per correggerlo oppure <strong>Elimina</strong> per cancellarlo dallo storico dopo la conferma.</li>
             <li>Con <strong>Duplica</strong> apri una copia con la data di oggi. Controlla importo, data e conto, poi premi <strong>Salva movimento</strong>. Se annulli, l’originale resta invariato e non viene creata alcuna copia.</li>
+            <li>Per un report annuale scegli un anno in <strong>Anno intero</strong> e premi <strong>Cerca</strong>. Le date coprono da gennaio a dicembre e gli altri filtri restano attivi. Puoi anche modificare le date a mano.</li>
             <li>Per confrontare le spese mese per mese, scegli <strong>Crea report</strong> nei risultati, assegna un nome e premi <strong>Salva report</strong>. Quando riapri il report, sKey applica i filtri salvati allo storico aggiornato.</li>
             <li>Nel report, <strong>Elimina solo dal report</strong> esclude la voce dal calcolo e la conserva nello storico. <strong>Elimina completamente</strong> cancella il movimento anche dallo storico. Se elimini il report, i movimenti restano registrati.</li>
           </ul>

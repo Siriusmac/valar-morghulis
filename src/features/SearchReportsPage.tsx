@@ -31,6 +31,11 @@ function initialDateRange(data: AppData, user: User) {
   return { dateFrom: dates[0] ?? `${today.slice(0, 7)}-01`, dateTo: dates.at(-1) ?? today }
 }
 
+function fullYear({ dateFrom, dateTo }: SearchReportFilters) {
+  const year = dateFrom.slice(0, 4)
+  return dateFrom === year + '-01-01' && dateTo === year + '-12-31' ? year : ''
+}
+
 function blankFilters(data: AppData, user: User): SearchReportFilters {
   return { query: '', ...initialDateRange(data, user), movementType: 'all' }
 }
@@ -52,6 +57,14 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
   const monthly = useMemo(() => deferredReportFilters ? monthlyExpenseReport(data, reportResults, deferredReportFilters) : [], [data, reportResults, deferredReportFilters])
   const movementTotal = deferredReportFilters ? reportResults.reduce((sum, movement) => sum + searchReportMovementAmount(movement, deferredReportFilters), 0) : 0
   const chartTotal = monthly.reduce((sum, item) => sum + item.total, 0)
+  const reportYear = deferredReportFilters && fullYear(deferredReportFilters)
+  const selectedYear = fullYear(filters)
+  const years = useMemo(() => {
+    const available = new Set(visibleMovements(data, user.id).map((movement) => movement.date.slice(0, 4)))
+    available.add(todayISO().slice(0, 4))
+    if (selectedYear) available.add(selectedYear)
+    return [...available].sort().reverse()
+  }, [data, user.id, selectedYear])
   const maxMonthly = Math.max(...monthly.map((item) => item.total), 0)
   const savedReports = data.searchReports
     .filter((report) => report.ownerId === user.id)
@@ -81,7 +94,9 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
     setReportExpanded(true)
     setEditingId(undefined)
     setExcludedMovementIds([])
-    setReportName(searchedFilters.query.trim() ? `Report · ${searchedFilters.query.trim()}` : 'Nuovo report')
+    const year = fullYear(searchedFilters)
+    const query = searchedFilters.query.trim()
+    setReportName(year || query ? ['Report', year, query].filter(Boolean).join(' · ') : 'Nuovo report')
   }
   const editReport = (report: SearchReport) => {
     setFilters(report.filters)
@@ -150,7 +165,7 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
   }
 
   return <div className="page search-reports-page">
-    <div className="page-heading"><div><h1>Ricerca e report</h1><p>Trova i movimenti nello storico e salva un report mensile delle spese.</p></div></div>
+    <div className="page-heading"><div><h1>Ricerca e report</h1><p>Trova i movimenti nello storico e confronta le spese mese per mese o per un anno intero.</p></div></div>
 
     <form className="search-report-filters" aria-labelledby="search-report-filters-title" onSubmit={(event) => { event.preventDefault(); search() }}>
       <div className="section-title-row"><div><h2 id="search-report-filters-title">Cerca nello storico</h2><p>La parola viene cercata nella descrizione e nei commenti.</p></div><button type="button" className="text-button" onClick={reset}><X />Azzera filtri</button></div>
@@ -164,11 +179,23 @@ export function SearchReportsPage({ data, user, onSaveReport, onDeleteReport, on
         <label><span>Tag</span><select value={filters.tagId ?? ''} onChange={(event) => updateFilters({ tagId: event.target.value || undefined })}><option value="">Tutti i tag</option>{tags.map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</select></label>
       </div>
       {filters.dateFrom > filters.dateTo ? <p className="field-error" role="alert">La data iniziale deve precedere la data finale.</p> : null}
-      <div className="search-report-filter-actions"><button type="submit" className="button button--primary" disabled={filters.dateFrom > filters.dateTo}><Search />Cerca</button></div>
+      <div className="search-report-filter-actions">
+        <label>Anno intero
+          <select value={selectedYear || "custom"} onChange={(event) => {
+            const year = event.target.value
+            updateFilters(year ? { dateFrom: year + '-01-01', dateTo: year + '-12-31' } : initialDateRange(data, user))
+          }}>
+            <option value="custom" disabled>Scegli anno</option>
+            {years.map((year) => <option key={year} value={year}>{year}</option>)}
+            <option value="">Tutto lo storico</option>
+          </select>
+        </label>
+        <button type="submit" className="button button--primary" disabled={filters.dateFrom > filters.dateTo}><Search />Cerca</button>
+      </div>
     </form>
 
     {deferredReportFilters ? <section className={`search-report-preview${reportExpanded ? '' : ' search-report-preview--collapsed'}`} aria-labelledby="search-report-preview-title">
-      <div className="section-title-row"><div><h2 id="search-report-preview-title">{reportExpanded ? editingId ? 'Modifica report' : 'Nuovo report' : reportName || 'Report'}</h2><p>{reportExpanded ? <>Spesa mensile relativa ai movimenti filtrati · totale grafico {formatMoney(chartTotal)}</> : <>{reportResults.length} {reportResults.length === 1 ? 'movimento' : 'movimenti'} · totale {formatMoney(movementTotal)}</>}</p></div><button type="button" className="button button--secondary search-report-toggle" onClick={() => setReportExpanded((current) => !current)}>{reportExpanded ? <><ChevronUp />Riduci report</> : <><ChevronDown />Espandi report</>}</button></div>
+      <div className="section-title-row"><div><h2 id="search-report-preview-title">{reportExpanded ? editingId ? 'Modifica report' : 'Nuovo report' : reportName || 'Report'}</h2><p>{reportExpanded ? <>{reportYear ? `Spese ${reportYear} · totale annuo` : 'Spesa mensile relativa ai movimenti filtrati · totale grafico'} {formatMoney(chartTotal)}</> : <>{reportResults.length} {reportResults.length === 1 ? 'movimento' : 'movimenti'} · totale {formatMoney(movementTotal)}</>}</p></div><button type="button" className="button button--secondary search-report-toggle" onClick={() => setReportExpanded((current) => !current)}>{reportExpanded ? <><ChevronUp />Riduci report</> : <><ChevronDown />Espandi report</>}</button></div>
       {reportExpanded ? <>
         <MonthlyExpenseColumns monthly={monthly} max={maxMonthly} />
         <div className="search-report-movements">

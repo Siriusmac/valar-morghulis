@@ -666,27 +666,32 @@ button.sync-indicator { cursor: pointer; font: inherit; font-size: 9px; font-wei
 .search-report-filters, .search-report-preview { padding: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .search-report-filter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: end; }
 .search-report-filter-grid > *, .search-report-filter-grid .lookup-field__control { min-width: 0; grid-template-columns: minmax(0, 1fr); }
-.search-report-filter-grid input[type=date] { display: block; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
-.search-report-filter-grid input[type=date]::-webkit-date-and-time-value {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 42px;
-  margin: 0;
-  text-align: center;
-}
 .search-report-filter-grid :is(select, input) { text-overflow: ellipsis; }
-@supports (-webkit-touch-callout: none) {
-  .search-report-filter-grid > label > input[type=date] { height: 44px; padding: 0; line-height: 42px; text-align: center; }
-}
 .search-report-filter-grid > label, .search-report-save label { display: grid; gap: 7px; color: var(--ink); font-size: 11px; font-weight: 600; }
 .search-report-filter-grid input:not(.lookup-field__control input), .search-report-filter-grid select, .search-report-save input { width: 100%; height: 42px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 6px; padding: 0 11px; background: var(--surface); color: var(--ink); font-size: 12px; }
+
+/* Keep the native date editor at text height, including Safari on macOS and iOS. */
+:root .search-report-filter-grid > label > input[type=date] {
+  display: inline-flex;
+  align-items: center;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 44px;
+  padding-block: 10px;
+  line-height: 22px;
+}
+.search-report-filter-grid input[type=date]::-webkit-date-and-time-value {
+  margin: 0;
+  line-height: 22px;
+  text-align: start;
+}
 
 .search-report-query { grid-column: span 2; }
 .search-report-counterparty .lookup-field__menu button > span { display: grid; gap: 2px; }
 .search-report-counterparty .lookup-field__menu button small { color: var(--muted); font-size: 9px; font-weight: 500; }
-.search-report-filter-actions { display: flex; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--line); }
+.search-report-filter-actions label { display: flex; align-items: center; gap: 12px; font-size: .875rem; font-weight: 600; }
+.search-report-filter-actions select { padding: 0 12px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+.search-report-filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--line); }
 .search-report-results > .section-title-row { padding-bottom: 14px; border-bottom: 1px solid var(--line); align-items: center; }
 .search-report-results > .movement-list { border-top: 0; }
 .search-report-preview { overflow: hidden; }
@@ -1211,6 +1216,7 @@ button.sync-indicator { cursor: pointer; font: inherit; font-size: 9px; font-wei
   .search-report-filters, .search-report-preview { padding: 18px 14px; }
   .search-report-filter-grid { grid-template-columns: 1fr; }
   .search-report-query { grid-column: auto; }
+  .search-report-filter-actions label { width: 100%; justify-content: space-between; }
   .search-report-filter-actions .button { width: 100%; justify-content: center; }
   .search-report-results > .section-title-row { align-items: stretch; }
   .search-report-results > .section-title-row .button { justify-content: center; }

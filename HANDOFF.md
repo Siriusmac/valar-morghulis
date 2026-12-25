@@ -2,6 +2,34 @@
 
 Aggiornato il 25 dicembre 2026.
 
+## Procedura per i prossimi deploy web — 25 dicembre 2026
+
+**Usare direttamente il pannello Cloudflare Pages in Safari.** Il commit
+`8fae76d` è stato pubblicato così e verificato su [www.skeyapp.com](https://www.skeyapp.com/).
+Evitare il login e il deploy con Wrangler. In questo ambiente la rete ha
+bloccato lo scambio del codice OAuth anche dopo il consenso in Safari.
+
+1. Per un rilascio autorizzato, verificare il commit su `main`, i test, il lint
+   e la build con `pnpm run cloudflare:check`. Fermarsi se il controllo fallisce.
+2. Preparare uno ZIP dei contenuti di `dist/`, con `index.html` alla radice.
+   Escludere sorgenti, credenziali e file di ambiente. Non versionare lo ZIP.
+3. In Safari aprire Cloudflare → Workers e Pages → `skey` → Crea distribuzione.
+   Selezionare Produzione, caricare lo ZIP, verificare i file e scegliere
+   Salva e distribuisci. Il sottodominio storico è `valar-morghulis-web.pages.dev`.
+4. Verificare che il dominio pubblico serva gli stessi asset della build locale.
+   Controllare anche il reindirizzamento dei vecchi domini con percorso e query.
+
+Il pannello non compila la cartella `functions/`. Il controllo cloud ora genera
+`dist/_worker.js` dal middleware esistente per conservare i redirect. Verificare
+che sia nello ZIP e che il vecchio dominio www risponda con 308 verso sKey.
+
+## Report annuale — 25 dicembre 2026
+
+In Ricerca e report, Anno intero imposta le date dal 1° gennaio al 31 dicembre.
+Il report conserva i filtri, mostra le spese dei dodici mesi e il totale annuo.
+Salvataggio invariato, senza migrazioni. Aggiornata la guida e corretta la
+centratura verticale delle date. Verifica visiva in Safari ancora da completare.
+
 ## Bacheca, elenchi e impostazioni — 25 dicembre 2026
 
 Base del rilascio web su `main` al commit `56edc27`, pubblicato su
@@ -1379,9 +1407,8 @@ modifica/elimina e la navigazione interna senza errori console.
 
 Il progetto è configurato per Cloudflare Pages tramite `wrangler.jsonc`.
 `pnpm cloudflare:check` esegue la build e verifica che l'autenticazione Supabase
-sia inclusa e che ogni chunk JavaScript resti entro 500 kB;
-`pnpm cloudflare:deploy` pubblica la SPA nel progetto
-`skey`. Il file locale ignorato `.env.production.local` deve
+sia inclusa e che ogni chunk JavaScript resti entro 500 kB.
+Per pubblicare, seguire la procedura Safari a inizio documento. Il file locale ignorato `.env.production.local` deve
 contenere `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`: senza questi valori il
 controllo fallisce prima del deploy, impedendo di pubblicare la modalità demo.
 

@@ -1,4 +1,4 @@
-import { readdir, readFile, stat } from 'node:fs/promises'
+import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { loadEnv } from 'vite'
 
@@ -36,5 +36,15 @@ const oversizedScripts = (await Promise.all(scriptNames.map(async (name) => ({
 if (oversizedScripts.length) {
   throw new Error(`Build cloud non valida: chunk JavaScript oltre 500 kB (${oversizedScripts.map(({ name }) => name).join(', ')}).`)
 }
+
+// Pages dashboard uploads accept a single worker, without compiling functions/.
+const middleware = await readFile(new URL('../functions/_middleware.js', import.meta.url), 'utf8')
+await writeFile(new URL('../dist/_worker.js', import.meta.url), `${middleware}
+export default {
+  fetch(request, env) {
+    return onRequest({ request, next: () => env.ASSETS.fetch(request) })
+  },
+}
+`)
 
 console.log('Build cloud verificata: autenticazione Supabase inclusa e chunk JavaScript entro 500 kB.')
