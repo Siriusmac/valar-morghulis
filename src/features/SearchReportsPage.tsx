@@ -4,7 +4,7 @@ import { Modal } from '../components/Modal'
 import { MovementList } from '../components/MovementList'
 import { formatDate, formatMoney, formatMonthYear, makeId, todayISO } from '../lib/format'
 import { visibleMovements } from '../lib/calculations'
-import { settlementHistory, searchSettlements, monthlyExpenseReport, searchMovements, searchReportMovementAmount } from '../lib/searchReports'
+import { compatibleCounterparty, reportDateError, validReportDate, settlementHistory, searchSettlements, monthlyExpenseReport, searchMovements, searchReportMovementAmount } from '../lib/searchReports'
 import type { AppData, CommissionedPurchase, Movement, SearchReport, SearchReportFilters, User } from '../types'
 
 interface Props {
@@ -31,12 +31,14 @@ function initialDateRange(data: AppData, user: User, datesOfSettlements: string[
   const dates = visibleMovements(data, user.id)
     .map((movement) => movement.date)
     .concat(datesOfSettlements)
+    .filter(validReportDate)
     .toSorted()
   const today = todayISO()
   return { dateFrom: dates[0] ?? `${today.slice(0, 7)}-01`, dateTo: dates.at(-1) ?? today }
 }
 
 function fullYear({ dateFrom, dateTo }: SearchReportFilters) {
+  if (reportDateError({ dateFrom, dateTo })) return ''
   const year = dateFrom.slice(0, 4)
   return dateFrom === year + '-01-01' && dateTo === year + '-12-31' ? year : ''
 }
@@ -94,8 +96,11 @@ export function SearchReportsPage({ data, user, members, purchases, onRemoveFrom
   const counterparties: CounterpartyOption[] = [
     ...data.beneficiaries.filter((item) => !item.id.startsWith('beneficiary-user-')).map((item) => ({ id: item.id, name: item.name, type: 'beneficiary' as const })),
     ...data.senders.map((item) => ({ id: item.id, name: item.name, type: 'sender' as const })),
-  ]
+  ].filter((option) => compatibleCounterparty(filters.movementType, option.type))
 
+  const dateError = reportDateError(filters)
+  const needsPreview = Boolean(editingId && (annual ? year !== reportYear : filters !== reportFilters))
+  const saveBlocked = needsPreview || (!annual && Boolean(dateError)) || reportFilters !== deferredReportFilters
   const updateFilters = (patch: Partial<SearchReportFilters>) => setFilters((current) => ({ ...current, ...patch }))
   const reset = () => {
     setFilters(blankFilters(data, user, history.map((item) => item.date)))
@@ -116,7 +121,14 @@ export function SearchReportsPage({ data, user, members, purchases, onRemoveFrom
     setExcludedMovementIds([])
     setReportName('')
   }
+  const updatePreview = (source: SearchReportFilters) => {
+    if (reportDateError(source)) return
+    setSearchedFilters(undefined)
+    setReportFilters(source)
+    setReportExpanded(true)
+  }
   const startReport = (source: SearchReportFilters) => {
+    if (reportDateError(source)) return
     setReportFilters(source)
     setReportExpanded(true)
     setEditingId(undefined)
@@ -126,13 +138,20 @@ export function SearchReportsPage({ data, user, members, purchases, onRemoveFrom
     setReportName(year || query ? ['Report', year, query].filter(Boolean).join(' · ') : 'Nuovo report')
   }
   const editReport = (report: SearchReport) => {
-    const savedYear = fullYear(report.filters)
-    const annualOnly = Boolean(savedYear && !report.filters.query && !report.filters.categoryId && !report.filters.tagId && !report.filters.counterpartyId && report.filters.movementType === 'expense')
+    const saved = { ...report.filters }
+    if (!validReportDate(saved.dateFrom)) saved.dateFrom = ''
+    if (!validReportDate(saved.dateTo)) saved.dateTo = ''
+    if (!compatibleCounterparty(saved.movementType, saved.counterpartyType)) {
+      delete saved.counterpartyId
+      delete saved.counterpartyType
+    }
+    const savedYear = fullYear(saved)
+    const annualOnly = Boolean(savedYear && !saved.query && !saved.categoryId && !saved.tagId && !saved.counterpartyId && saved.movementType === 'expense')
     setAnnual(annualOnly)
     if (annualOnly) setYear(savedYear)
-    else setFilters(report.filters)
+    else setFilters(saved)
     setSearchedFilters(undefined)
-    setReportFilters(report.filters)
+    setReportFilters(reportDateError(saved) ? undefined : saved)
     setReportName(report.name)
     setEditingId(report.id)
     setExcludedMovementIds(report.excludedMovementIds ?? [])
@@ -140,7 +159,7 @@ export function SearchReportsPage({ data, user, members, purchases, onRemoveFrom
   }
   const saveReport = () => {
     const name = reportName.trim()
-    if (!name || !reportFilters || reportFilters.dateFrom > reportFilters.dateTo) return
+    if (!name || !reportFilters || saveBlocked || reportDateError(reportFilters)) return
     const previous = editingId ? data.searchReports.find((report) => report.id === editingId) : undefined
     const now = new Date().toISOString()
     onSaveReport({
@@ -159,7 +178,7 @@ export function SearchReportsPage({ data, user, members, purchases, onRemoveFrom
     setExcludedMovementIds([])
   }
   const search = () => {
-    if (filters.dateFrom > filters.dateTo) return
+    if (dateError) return
     setSearchedFilters({ ...filters })
     if (reportFilters) {
       setReportExpanded(false)
@@ -204,20 +223,22 @@ export function SearchReportsPage({ data, user, members, purchases, onRemoveFrom
     </div>
     {annual ? <form className="search-report-filters" onSubmit={(event) => {
       event.preventDefault()
-      startReport({ query: '', movementType: 'expense', dateFrom: year + '-01-01', dateTo: year + '-12-31' })
+      const showReport = editingId ? updatePreview : startReport
+      showReport({ query: '', movementType: 'expense', dateFrom: year + '-01-01', dateTo: year + '-12-31' })
     }}>
       <div className="search-report-filter-actions annual-report-actions">
         <label>Anno
           <select value={year} onChange={(event) => {
             setYear(event.target.value)
-            setReportFilters(undefined)
-            setReportExpanded(false)
-            setEditingId(undefined)
+            if (!editingId) {
+              setReportFilters(undefined)
+              setReportExpanded(false)
+            }
           }}>
             {years.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
-        <button type="submit" className="button button--primary"><BarChart3 />Crea report</button>
+        <button type="submit" className="button button--primary"><BarChart3 />{editingId ? 'Aggiorna anteprima' : 'Crea report'}</button>
       </div>
     </form> : <form className="search-report-filters" aria-labelledby="search-report-filters-title" onSubmit={(event) => { event.preventDefault(); search() }}>
       <div className="section-title-row"><div><h2 id="search-report-filters-title">Cerca nello storico</h2><p>La parola viene cercata nella descrizione e nei commenti.</p></div><button type="button" className="text-button" onClick={reset}><X />Azzera filtri</button></div>
@@ -225,31 +246,44 @@ export function SearchReportsPage({ data, user, members, purchases, onRemoveFrom
         <label className="lookup-field search-report-query"><span>Parola da cercare</span><span className="lookup-field__control"><Search /><input value={filters.query} onChange={(event) => updateFilters({ query: event.target.value })} placeholder="Es. vacanza, bolletta, scuola" /></span></label>
         <label><span>Dal</span><input type="date" value={filters.dateFrom} onChange={(event) => updateFilters({ dateFrom: event.target.value })} /></label>
         <label><span>Al</span><input type="date" value={filters.dateTo} min={filters.dateFrom} onChange={(event) => updateFilters({ dateTo: event.target.value })} /></label>
-        <label><span>Tipo</span><select value={filters.movementType} onChange={(event) => { const movementType = event.target.value as SearchReportFilters['movementType']; const selectedCategory = data.categories.find((category) => category.id === filters.categoryId); const incompatibleCounterparty = movementType !== 'all' && filters.counterpartyType && filters.counterpartyType !== (movementType === 'expense' ? 'beneficiary' : 'sender'); updateFilters({ movementType, categoryId: selectedCategory && movementType !== 'all' && selectedCategory.movementType !== movementType ? undefined : filters.categoryId, counterpartyId: incompatibleCounterparty ? undefined : filters.counterpartyId, counterpartyType: incompatibleCounterparty ? undefined : filters.counterpartyType }) }}><option value="all">Spese ed entrate</option><option value="expense">Spese</option><option value="income">Entrate</option></select></label>
+        <label><span>Tipo</span><select value={filters.movementType} onChange={(event) => {
+          const movementType = event.target.value as SearchReportFilters['movementType']
+          const selectedCategory = data.categories.find((category) => category.id === filters.categoryId)
+          updateFilters({
+            movementType,
+            categoryId: selectedCategory && movementType !== 'all' && selectedCategory.movementType !== movementType ? undefined : filters.categoryId,
+            ...(!compatibleCounterparty(movementType, filters.counterpartyType) && { counterpartyId: undefined, counterpartyType: undefined }),
+          })
+        }}><option value="all">Spese ed entrate</option><option value="expense">Spese</option><option value="income">Entrate</option></select></label>
         <CounterpartyLookup key={`${filters.counterpartyType ?? ''}:${filters.counterpartyId ?? ''}`} options={counterparties} value={filters.counterpartyId ? { id: filters.counterpartyId, type: filters.counterpartyType! } : undefined} onChange={(option) => updateFilters({ counterpartyId: option?.id, counterpartyType: option?.type })} />
         <label><span>Categoria</span><select value={filters.categoryId ?? ''} onChange={(event) => updateFilters({ categoryId: event.target.value || undefined })}><option value="">Tutte le categorie</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
         <label><span>Tag</span><select value={filters.tagId ?? ''} onChange={(event) => updateFilters({ tagId: event.target.value || undefined })}><option value="">Tutti i tag</option>{tags.map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</select></label>
       </div>
-      {filters.dateFrom > filters.dateTo ? <p className="field-error" role="alert">La data iniziale deve precedere la data finale.</p> : null}
+      {dateError ? <p className="field-error" role="alert">{dateError}</p> : null}
       <div className="search-report-filter-actions">
-        <button type="submit" className="button button--primary" disabled={filters.dateFrom > filters.dateTo}><Search />Cerca</button>
+        <button type="submit" className="button button--primary" disabled={Boolean(dateError)}><Search />Cerca</button>
+        {editingId && <button type="button" className="button button--secondary" disabled={Boolean(dateError)} onClick={() => updatePreview(filters)}><BarChart3 />Aggiorna anteprima</button>}
       </div>
     </form>}
 
     {deferredReportFilters ? <section className={`search-report-preview${reportExpanded ? '' : ' search-report-preview--collapsed'}`} aria-labelledby="search-report-preview-title">
-      <div className="section-title-row"><div><h2 id="search-report-preview-title">{reportExpanded ? editingId ? 'Modifica report' : 'Nuovo report' : reportName || 'Report'}</h2><p>{reportExpanded ? <>{reportYear ? `Spese ${reportYear} · totale annuo` : 'Spesa mensile relativa ai movimenti filtrati · totale grafico'} {formatMoney(chartTotal)}</> : <>{reportResults.length} {reportResults.length === 1 ? 'movimento' : 'movimenti'} · totale {formatMoney(movementTotal)}</>}</p></div><button type="button" className="button button--secondary search-report-toggle" onClick={() => setReportExpanded((current) => !current)}>{reportExpanded ? <><ChevronUp />Riduci report</> : <><ChevronDown />Espandi report</>}</button></div>
+      <div className="section-title-row"><div><h2 id="search-report-preview-title">{reportExpanded ? editingId ? 'Modifica report' : 'Nuovo report' : reportName || 'Report'}</h2><p>{reportExpanded ? <>{reportYear ? `Spese ${reportYear} · totale annuo` : 'Spesa mensile relativa ai movimenti filtrati · totale grafico'} {formatMoney(chartTotal)}</> : <>{reportResults.length} {reportResults.length === 1 ? 'movimento' : 'movimenti'} · totale {formatMoney(movementTotal)}</>}</p></div><button type="button" className="button button--secondary search-report-toggle" onClick={() => {
+        if (!reportExpanded && editingId && searchedFilters) setFilters(deferredReportFilters)
+        setReportExpanded(!reportExpanded)
+      }}>{reportExpanded ? <><ChevronUp />Riduci report</> : <><ChevronDown />Espandi report</>}</button></div>
       {reportExpanded ? <>
+        {needsPreview && <p role="status">Aggiorna l’anteprima per salvare i nuovi filtri.</p>}
         <MonthlyExpenseColumns monthly={monthly} max={maxMonthly} />
         <div className="search-report-movements">
           <div className="movement-detail-summary"><span>Totale movimenti elencati <strong>{formatMoney(movementTotal)}</strong></span><span><strong>{reportResults.length}</strong> {reportResults.length === 1 ? 'movimento' : 'movimenti'}</span></div>
           <MovementList data={data} movements={reportResults} user={user} compact onEdit={onEditMovement} onRepeat={onRepeatMovement} onRequestDelete={setMovementToDelete} movementAmount={(movement) => searchReportMovementAmount(movement, deferredReportFilters)} />
         </div>
-        <div className="search-report-save"><label><span>Nome del report</span><input value={reportName} onChange={(event) => setReportName(event.target.value)} placeholder="Es. Spese casa 2026" /></label><button type="button" className="button button--primary" onClick={saveReport} disabled={!reportName.trim()}><Bookmark />{editingId ? 'Salva modifiche' : 'Salva report'}</button></div>
+        <div className="search-report-save"><label><span>Nome del report</span><input value={reportName} onChange={(event) => setReportName(event.target.value)} placeholder="Es. Spese casa 2026" /></label><button type="button" className="button button--primary" onClick={saveReport} disabled={!reportName.trim() || saveBlocked}><Bookmark />{editingId ? 'Salva modifiche' : 'Salva report'}</button></div>
       </> : null}
     </section> : null}
 
     {!annual && deferredFilters && !reportExpanded && (results.length > 0 || !settlements.length) ? <section className="search-report-results">
-      <div className="section-title-row"><div><h2>Risultati</h2><p>{results.length} {results.length === 1 ? 'movimento trovato' : 'movimenti trovati'}</p></div><button type="button" className="button button--primary" onClick={() => startReport(deferredFilters)}><BarChart3 />Crea report</button></div>
+      <div className="section-title-row"><div><h2>Risultati</h2><p>{results.length} {results.length === 1 ? 'movimento trovato' : 'movimenti trovati'}</p></div><button type="button" className="button button--primary" disabled={Boolean(dateError)} onClick={() => startReport(deferredFilters)}><BarChart3 />{editingId ? 'Crea nuovo report' : 'Crea report'}</button></div>
       <MovementList data={data} movements={results} user={user} onRepeat={onRepeatMovement} repeatLabel="Duplica" onEdit={onEditMovement} onDelete={onDeleteMovement} />
     </section> : null}
 
@@ -273,7 +307,7 @@ export function SearchReportsPage({ data, user, members, purchases, onRemoveFrom
 
     <section className="saved-search-reports">
       <div className="section-title-row"><div><h2>Report salvati</h2><p>{savedReports.length ? 'Riapri un report per aggiornare nome o filtri.' : 'Non hai ancora salvato report.'}</p></div></div>
-      {savedReports.length ? <div className="saved-search-report-grid">{savedReports.map((report) => <article key={report.id}><span><Bookmark /></span><div><h3>{report.name}</h3><p>{formatMonthYear(report.filters.dateFrom.slice(0, 7))} – {formatMonthYear(report.filters.dateTo.slice(0, 7))}</p></div><div className="saved-search-report-actions"><button type="button" className="button button--secondary" onClick={() => editReport(report)}><Edit3 />Modifica</button><button type="button" className="button button--ghost button--danger" onClick={() => deleteReport(report)}><Trash2 />Elimina</button></div></article>)}</div> : null}
+      {savedReports.length ? <div className="saved-search-report-grid">{savedReports.map((report) => <article key={report.id}><span><Bookmark /></span><div><h3>{report.name}</h3><p>{reportDateError(report.filters) ? 'Periodo da correggere' : <>{formatMonthYear(report.filters.dateFrom.slice(0, 7))} – {formatMonthYear(report.filters.dateTo.slice(0, 7))}</>}</p></div><div className="saved-search-report-actions"><button type="button" className="button button--secondary" onClick={() => editReport(report)}><Edit3 />Modifica</button><button type="button" className="button button--ghost button--danger" onClick={() => deleteReport(report)}><Trash2 />Elimina</button></div></article>)}</div> : null}
     </section>
     {movementToDelete ? <Modal title={`Elimina “${movementToDelete.description}”`} onClose={() => setMovementToDelete(undefined)} compactChoice>
       <div className="search-report-delete-choice">

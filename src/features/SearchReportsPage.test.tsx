@@ -209,3 +209,97 @@ describe('SearchReportsPage', () => {
     vi.restoreAllMocks()
   })
 })
+
+describe('Modifica dei filtri salvati', () => {
+  const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
+  const change = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } })
+  const open = (patch: Partial<SearchReport['filters']> = {}) => {
+    const report: SearchReport = {
+      id: 'original', ownerId: users[0].id, name: 'Personale', excludedMovementIds: ['seed-3'],
+      createdAt: '2026-01-01', updatedAt: '2026-01-01',
+      filters: { query: '', movementType: 'expense', dateFrom: '2026-07-01', dateTo: '2026-08-31', ...patch },
+    }
+    const props = { user: users[0], onSaveReport: vi.fn(), onDeleteReport: vi.fn(), onEditMovement: vi.fn(), onDeleteMovement: vi.fn() }
+    const page = (item: SearchReport) => <SearchReportsPage data={{ ...defaultData, searchReports: [item] }} {...props} />
+    const { rerender } = render(page(report))
+    fireEvent.click(button('Modifica'))
+    return (filters: Partial<SearchReport['filters']>) => {
+      fireEvent.click(button('Aggiorna anteprima'))
+      fireEvent.click(button('Salva modifiche'))
+      expect(props.onSaveReport).toHaveBeenCalledOnce()
+      const saved = props.onSaveReport.mock.calls[0][0]
+      expect(saved).toMatchObject({ ...report, updatedAt: expect.any(String), filters: { ...report.filters, ...filters } })
+      rerender(page(saved))
+      fireEvent.click(button('Modifica'))
+    }
+  }
+
+  it('blocca anche creazione e salvataggio dopo una ricerca valida se manca una data', () => {
+    const onSaveReport = vi.fn()
+    render(<SearchReportsPage data={defaultData} user={users[0]} onSaveReport={onSaveReport} onDeleteReport={vi.fn()} onEditMovement={vi.fn()} onDeleteMovement={vi.fn()} />)
+    fireEvent.click(button('Cerca'))
+    change('Dal', '')
+    expect(button('Crea report').disabled).toBe(true)
+    change('Dal', '2026-07-01')
+    fireEvent.click(button('Cerca'))
+    fireEvent.click(button('Crea report'))
+    change('Al', '')
+    fireEvent.click(button('Salva report'))
+    expect(onSaveReport).not.toHaveBeenCalled()
+  })
+
+  it('aggiorna un report esistente dopo una ricerca separata', () => {
+    const save = open()
+    change('Dal', '2026-07-02')
+    change('Categoria', 'alimentari')
+    fireEvent.click(button('Cerca'))
+    expect(button('Crea nuovo report')).toBeTruthy()
+    save({ dateFrom: '2026-07-02', categoryId: 'alimentari' })
+    expect(screen.getByDisplayValue('2026-07-02')).toBeTruthy()
+  })
+
+  it.each([['Dal'], ['Al'], ['Dal', 'Al']])('blocca le date vuote da %s', (...fields) => {
+    open()
+    for (const field of fields) change(field, '')
+    expect(screen.getByRole('alert').textContent).toContain('Inserisci date valide')
+    for (const name of ['Cerca', 'Aggiorna anteprima', 'Salva modifiche']) expect(button(name).disabled).toBe(true)
+  })
+
+  it.each(['', '2026-02-29', '2026-13-01'])('recupera un report con data errata "%s"', (dateFrom) => {
+    const save = open({ dateFrom })
+    expect(screen.getByText('Periodo da correggere')).toBeTruthy()
+    expect(screen.queryByRole('img')).toBeNull()
+    change('Dal', '2026-07-02')
+    change('Categoria', 'alimentari')
+    save({ dateFrom: '2026-07-02', categoryId: 'alimentari' })
+    expect((screen.getByLabelText('Categoria') as HTMLSelectElement).value).toBe('alimentari')
+    expect(screen.getByDisplayValue('2026-07-02')).toBeTruthy()
+  })
+
+  it('conserva identità ed esclusioni cambiando anno', () => {
+    const save = open({ dateFrom: '2025-01-01', dateTo: '2025-12-31' })
+    change('Anno', '2026')
+    expect(button('Salva modifiche').disabled).toBe(true)
+    save({ dateFrom: '2026-01-01', dateTo: '2026-12-31' })
+    expect(screen.getByText(/Spese 2026 · totale annuo/)).toBeTruthy()
+    expect(screen.queryByText('Bolletta elettrica')).toBeNull()
+  })
+
+  it.each([
+    ['expense', 'sender', 'inps', 'INPS', 'Octopus Energy'],
+    ['income', 'beneficiary', 'hotel-paris', 'Hôtel Paris Centre', 'INPS'],
+  ] as const)('limita le controparti per %s anche al caricamento', (movementType, counterpartyType, counterpartyId, incompatible, compatible) => {
+    open({ movementType, counterpartyType, counterpartyId })
+    const lookup = () => screen.getByLabelText('Beneficiario o mittente') as HTMLInputElement
+    expect(lookup().value).toBe('')
+    fireEvent.focus(lookup())
+    expect(screen.getByRole('listbox').textContent).toContain(compatible)
+    expect(screen.getByRole('listbox').textContent).not.toContain(incompatible)
+    change('Tipo', 'all')
+    fireEvent.focus(lookup())
+    fireEvent.click(screen.getByRole('option', { name: new RegExp(incompatible) }))
+    expect(lookup().value).toBe(incompatible)
+    change('Tipo', movementType)
+    expect(lookup().value).toBe('')
+  })
+})

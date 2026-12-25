@@ -175,6 +175,7 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
   const flushCloudSave = useRef<() => Promise<void>>(async () => undefined)
   const refreshRemoteData = useRef<() => Promise<void>>(async () => undefined)
   const remoteRefreshPending = useRef(false)
+  const [refreshGeneration, setRefreshGeneration] = useState(0)
   const skipNextCloudSave = useRef<AppData | null>(null)
   const sharedRefreshTimer = useRef<number | undefined>(undefined)
 
@@ -191,6 +192,7 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
         remoteRefreshPending.current = true
         return
       }
+      remoteRefreshPending.current = false
       cloudRefreshRunning.current = true
       const beforeLoad = currentData.current
       try {
@@ -227,6 +229,10 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
         throw reason
       } finally {
         cloudRefreshRunning.current = false
+        if (remoteRefreshPending.current && !blocked.current) {
+          // Wait for React to commit this snapshot before comparing the next one.
+          setRefreshGeneration((generation) => generation + 1)
+        }
       }
     }
     flushCloudSave.current = async () => {
@@ -289,6 +295,10 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
     }
     return () => window.clearTimeout(cloudRetryTimer.current)
   }, [cloud, runCloudWrite, storageKey, protectConflict])
+  useEffect(() => {
+    if (!refreshGeneration || !remoteRefreshPending.current || cloudRefreshRunning.current) return
+    void refreshRemoteData.current().catch(() => { remoteRefreshPending.current = true })
+  }, [refreshGeneration])
   useEffect(() => {
     if (!cloud || !storageKey) return
     // Auth refreshes recreate the context object, not the financial workspace.

@@ -2,6 +2,12 @@
 
 Aggiornato il 25 dicembre 2026.
 
+## Saldi, report e notifiche — 25 dicembre 2026
+
+Le migrazioni 20261225210000, 20261225211000 e 20261225212000 precedono il rilascio del frontend e della funzione web-push. Le eliminazioni con storico conservano gli identificativi dei conti familiari. Per i conti già eliminati seguire la [procedura di recupero da backup verificato](docs/recupero-conti-familiari.md). Nessuna riclassificazione automatica. La conferma dei prestiti ricontrolla il credito disponibile.
+
+Le notifiche riconoscono i tentativi duplicati e aprono lo spazio corretto dopo l’accesso. Sono stati corretti anche i filtri e le date dei report, lo storico dei rimborsi e la rilettura degli aggiornamenti Realtime in attesa. Restano da provare le notifiche su dispositivi fisici e la contesa su due connessioni reali.
+
 ## Web Push, ricerca e archiviazione — 25 dicembre 2026
 
 Supabase di produzione già configurato. Migrazione 20261225190000 registrata, chiavi VAPID e Vault configurati, funzione web-push distribuita e due job Cron attivi. Prova di invio senza iscritti riuscita (HTTP 200), richiesta anonima respinta (401). Non rigenerare le chiavi al deploy web. Per la prova su dispositivo usare Impostazioni → Notifiche su questo dispositivo → Attiva notifiche → Invia notifica di prova. Vedi [procedura e controlli](docs/web-push.md).

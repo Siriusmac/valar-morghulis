@@ -58,3 +58,20 @@ export async function testPush() {
   if (!subscription) throw new Error('subscription_missing')
   await invoke('test', subscription)
 }
+
+const destinations = new Map([
+  ['reimbursement', 'reimbursements'], ['change', 'reimbursements'], ['loan_repayment', 'reimbursements'],
+  ['reimbursement_owed', 'reimbursements&section=owed'], ['change_owed', 'reimbursements&section=owed'],
+  ['purchase', 'reimbursements&section=owed'], ['loan', 'reimbursements&section=owed'],
+  ['recurring', 'scheduled'], ['invitation', 'dashboard'], ['admission', 'account'],
+])
+
+// Called only inside the authenticated MFA gate. Ignore any page supplied alongside the ID.
+export async function resolvePush(eventId: string, families: readonly { id: string }[]) {
+  if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(eventId)) return
+  const { data, error } = await getSupabase().rpc('resolve_web_push', { p_event_id: eventId }).maybeSingle<{ kind: string; family_id: string | null }>()
+  if (error || !data) return
+  const destination = destinations.get(data.kind)
+  if (!destination || (data.family_id !== null && !families.some(f => f.id === data.family_id))) return
+  return { kind: data.kind, familyId: data.family_id, destination }
+}

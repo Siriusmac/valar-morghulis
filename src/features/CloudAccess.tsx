@@ -1,4 +1,4 @@
-import { currentSubscription, disablePush } from '../lib/webPush'
+import { currentSubscription, disablePush, resolvePush } from '../lib/webPush'
 import {
   ArrowRight, Check, Copy, Landmark, LoaderCircle, LockKeyhole, Mail, Plus, UserCheck, UserX, UsersRound,
 } from 'lucide-react'
@@ -323,7 +323,7 @@ function FamilyBootstrap({ session, children }: { session: Session; children: (c
   const [dataRevisions] = useState(() => new Map<string, { personalRevision: number; familyRevision: number }>())
   const [blockedSnapshots] = useState(() => new Set<string>())
 
-  const load = useCallback(async (preferredFamilyId?: string) => {
+  const load = useCallback(async (preferredFamilyId?: string, signal?: AbortSignal) => {
     setLoading(true); setError('')
     const platformAdminUsersPromise = loadPlatformAdminUsers(supabase)
     const { data: profile, error: profileError } = await supabase.from('profiles').select('id, first_name, last_name, full_name, email, onboarding_completed').eq('id', session.user.id).single()
@@ -352,11 +352,30 @@ function FamilyBootstrap({ session, children }: { session: Session; children: (c
       const family = familyById.get(membership.family_id)
       return family ? [{ id: family.id, name: family.name, role: membership.role as FamilyOption['role'] }] : []
     }).toSorted((a, b) => a.name.localeCompare(b.name, 'it'))
+    if (signal?.aborted) return
+    const url = new URL(window.location.href)
+    const eventId = url.searchParams.get('push')
+    let pushWorkspaceId: string | undefined
+    if (eventId !== null) {
+      const target = await resolvePush(eventId, families).catch(() => undefined)
+      if (signal?.aborted) return
+      pushWorkspaceId = target?.kind === 'recurring' && target.familyId === null
+        ? PERSONAL_WORKSPACE_ID
+        : target?.familyId ?? undefined
+      url.searchParams.delete('push')
+      url.searchParams.delete('page')
+      url.searchParams.delete('section')
+      if (target) {
+        const route = new URLSearchParams('page=' + target.destination)
+        route.forEach((value, key) => url.searchParams.set(key, value))
+      }
+      window.history.replaceState(window.history.state, '', url)
+    }
     const storedFamilyId = localStorage.getItem(activeFamilyKey(session.user.id)) ?? undefined
-    const requestedWorkspace = preferredFamilyId ?? storedFamilyId
+    const requestedWorkspace = preferredFamilyId ?? pushWorkspaceId ?? storedFamilyId
     const activeFamilyId = requestedWorkspace === PERSONAL_WORKSPACE_ID
       ? undefined
-      : [requestedWorkspace].find((candidate) => candidate && familyIds.includes(candidate)) ?? families[0]?.id
+      : [requestedWorkspace].find((candidate) => candidate && familyById.has(candidate) && familyIds.includes(candidate)) ?? families[0]?.id
     if (!activeFamilyId) {
       localStorage.setItem(activeFamilyKey(session.user.id), PERSONAL_WORKSPACE_ID)
       setSnapshot({
@@ -438,8 +457,12 @@ function FamilyBootstrap({ session, children }: { session: Session; children: (c
   }, [session.user.id, supabase])
 
   // Ricarica profilo, famiglia e conti soltanto dopo l'eventuale scelta sull'invito.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { if (passwordReady && familyInvitationResolved && contactInvitationResolved) void load() }, [contactInvitationResolved, familyInvitationResolved, load, passwordReady])
+  useEffect(() => {
+    const controller = new AbortController()
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (passwordReady && familyInvitationResolved && contactInvitationResolved) void load(undefined, controller.signal)
+    return () => controller.abort()
+  }, [contactInvitationResolved, familyInvitationResolved, load, passwordReady])
   if (!passwordReady) return <InvitationPasswordSetup onCompleted={() => {
     const nextUrl = new URL(window.location.href)
     nextUrl.searchParams.delete('setup')
@@ -467,7 +490,7 @@ function FamilyBootstrap({ session, children }: { session: Session; children: (c
     setContactInvitationResolved(true)
   }} />
   if (loading) return <AccessLoading label="Carichiamo la tua famiglia" />
-  if (!snapshot) return <AccessError message={error || 'Impossibile caricare il profilo.'} onRetry={load} />
+  if (!snapshot) return <AccessError message={error || 'Impossibile caricare il profilo.'} onRetry={() => void load()} />
   if (!snapshot.onboardingCompleted && !snapshot.membership) return <CreateFamily
     user={snapshot.profile}
     error={error}
@@ -635,13 +658,15 @@ function FamilyBootstrap({ session, children }: { session: Session; children: (c
         personalRevision: Number(privateResult.data?.revision ?? 0),
         familyRevision: Number(familyPrivateResult.data?.revision ?? 0),
       }
-      const [sharedResult, changeRequestsResult] = activeFamilyId ? await Promise.all([
+      const [sharedResult, changeRequestsResult, archivedAccountsResult] = activeFamilyId ? await Promise.all([
         supabase.from('family_shared_records')
           .select('record_type, record_id, data').eq('family_id', activeFamilyId),
         supabase.from('family_reimbursement_change_requests')
           .select('id, reimbursement_id, requested_by, change_kind, proposed_amount, proposed_date, proposed_account_id, requested_at')
           .eq('family_id', activeFamilyId).eq('status', 'pending'),
-      ]) : [{ data: [], error: null }, { data: [], error: null }]
+        supabase.from('archived_family_accounts').select('account_id').eq('family_id', activeFamilyId),
+      ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }]
+      if (archivedAccountsResult.error) throw archivedAccountsResult.error
       if (sharedResult.error || changeRequestsResult.error) throw sharedResult.error ?? changeRequestsResult.error
       const privateData = mergePrivateCloudData(
         privateResult.data?.data as Partial<AppData> | null,
@@ -656,6 +681,7 @@ function FamilyBootstrap({ session, children }: { session: Session; children: (c
         privateData,
         sharedResult.data as SharedRecord[],
         personalMode ? createPersonalStarterData(snapshot.profile.id) : createStarterData(snapshot.profile.id, snapshot.accounts),
+        archivedAccountsResult.data.map((row) => row.account_id),
       )
       const requests = new Map((changeRequestsResult.data ?? []).map((row) => [row.reimbursement_id, {
         id: row.id,
@@ -898,6 +924,9 @@ function FamilyBootstrap({ session, children }: { session: Session; children: (c
         selected_category_id: selectedCategoryId ?? null,
         target_recipient_movement_id: recipientMovementId ?? null,
       })
+      if (responseError?.message.includes('insufficient_family_credit')) {
+        throw new Error('Il credito familiare o il debito residuo non sono più sufficienti per questa compensazione.')
+      }
       if (responseError) throw responseError
       await load(activeFamilyId)
     },

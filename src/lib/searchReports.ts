@@ -1,6 +1,21 @@
 import { movementAllocations, reimbursementIsConfirmed, visibleMovements } from './calculations'
 import type { AppData, CommissionedPurchase, Movement, SearchReportFilters, User, UserId } from '../types'
 
+export function validReportDate(value: string) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false
+  const date = new Date(value + 'T00:00:00Z')
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
+export function reportDateError({ dateFrom, dateTo }: Pick<SearchReportFilters, 'dateFrom' | 'dateTo'>) {
+  if (!validReportDate(dateFrom) || !validReportDate(dateTo)) return 'Inserisci date valide nei campi Dal e Al.'
+  return dateFrom > dateTo ? 'La data iniziale deve precedere la data finale.' : ''
+}
+
+export function compatibleCounterparty(movementType: SearchReportFilters['movementType'], type: SearchReportFilters['counterpartyType']) {
+  return movementType === 'all' || type === (movementType === 'expense' ? 'beneficiary' : 'sender')
+}
+
 const normalizeSearch = (value: string) => value
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '')
@@ -47,14 +62,14 @@ export function searchMovements(data: AppData, userId: UserId, filters: SearchRe
 }
 
 function monthsBetween(dateFrom: string, dateTo: string) {
-  if (!dateFrom || !dateTo || dateFrom > dateTo) return []
+  if (reportDateError({ dateFrom, dateTo })) return []
   const [startYear, startMonth] = dateFrom.slice(0, 7).split('-').map(Number)
   const [endYear, endMonth] = dateTo.slice(0, 7).split('-').map(Number)
   const months: string[] = []
   let year = startYear
   let month = startMonth
   while (year < endYear || (year === endYear && month <= endMonth)) {
-    months.push(`${year}-${String(month).padStart(2, '0')}`)
+    months.push(`${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`)
     month += 1
     if (month === 13) { year += 1; month = 1 }
   }
@@ -111,7 +126,9 @@ export function settlementHistory(data: AppData, userId: UserId, members: User[]
     const key = 'purchase:' + item.id
     if (visibility[key] !== 'archived' || item.reimbursementId || item.reimbursementStatus !== 'confirmed'
       || (item.payerId !== userId && item.recipientId !== userId)) continue
-    entries.push({ key, label: 'Rimborso · ' + item.description, date: item.reimbursementConfirmedAt?.slice(0, 10) ?? item.purchaseDate, amount: item.amount, outgoing: item.recipientId === userId })
+    const outgoing = item.recipientId === userId
+    const timestamp = outgoing ? item.reimbursementIssuedAt : item.reimbursementConfirmedAt
+    entries.push({ key, label: 'Rimborso · ' + item.description, date: timestamp?.slice(0, 10) || item.purchaseDate, amount: item.amount, outgoing })
   }
   return entries.sort((a, b) => b.date.localeCompare(a.date))
 }

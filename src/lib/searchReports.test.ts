@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultData } from './seed'
-import { monthlyExpenseReport, searchMovements, searchReportMovementAmount } from './searchReports'
+import { reconcileConfirmedCommissionedIncomes } from './commissioned'
+import { settlementHistory, searchSettlements, monthlyExpenseReport, searchMovements, searchReportMovementAmount } from './searchReports'
 import type { SearchReportFilters } from '../types'
 
 const baseFilters: SearchReportFilters = {
@@ -51,4 +52,28 @@ describe('monthlyExpenseReport', () => {
     ]
     expect(searchReportMovementAmount(movement, { ...baseFilters, categoryId: 'alimentari', tagId: 'vacanza-parigi' })).toBe(20)
   })
+})
+
+it.each([
+  ['destinatario', '2026-12-31', '2027'],
+  ['pagante', '2027-01-02', '2026'],
+])('allinea storico e movimento di %s tra due anni', (userId, date, otherYear) => {
+  const purchase = {
+    id: 'uno', payerId: 'pagante', recipientId: 'destinatario', payerMovementId: 'anticipo',
+    amount: 40, description: 'Regalo', purchaseDate: '2026-12-15', createdAt: '2026-12-15',
+    status: 'confirmed' as const, reimbursementStatus: 'confirmed' as const,
+    recipientMovementId: 'uscita', recipientCategoryId: 'regali',
+    reimbursementSourceAccountId: 'origine', reimbursementDestinationAccountId: 'destinazione',
+    reimbursementIssuedAt: '2026-12-31T12:00:00Z', reimbursementConfirmedAt: '2027-01-02T09:00:00Z',
+  }
+  const data = structuredClone(defaultData)
+  data.movements = []
+  data.reimbursements = []
+  data.settlementVisibility = { [userId]: { 'purchase:uno': 'archived' } }
+  const synced = reconcileConfirmedCommissionedIncomes(data, [purchase], userId, [])
+  const history = settlementHistory(synced, userId, [], [purchase])
+  const annual = (year: string) => ({ ...baseFilters, dateFrom: year + '-01-01', dateTo: year + '-12-31' })
+  expect(searchSettlements(history, annual(date.slice(0, 4)))).toMatchObject([{ date, amount: 40 }])
+  expect(searchSettlements(history, annual(otherYear))).toEqual([])
+  expect(synced.movements).toMatchObject([{ date, amount: 40 }])
 })

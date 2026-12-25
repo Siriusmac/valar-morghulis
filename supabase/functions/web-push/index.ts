@@ -14,7 +14,7 @@ const headers = {
 }
 const reply = (status: number, extra = {}) => Response.json({ ok: status === 200, ...extra }, { status, headers })
 type Device = { endpoint: string; keys: { auth: string; p256dh: string } }
-type Job = Device & { device_id: string; event_key: string; kind: string }
+type Job = Device & { device_id: string; event_key: string; event_id: string; kind: string }
 
 function valid(device?: Device): device is Device {
   if (!device || typeof device.endpoint !== 'string' || device.endpoint.length > 2048) return false
@@ -23,10 +23,10 @@ function valid(device?: Device): device is Device {
     && /^[\w-]{22}$/.test(device.keys?.auth) && /^[\w-]{87}$/.test(device.keys?.p256dh)
 }
 
-async function send(device: Device, kind: string) {
+async function send(device: Device, payload: string) {
   if (!valid(device)) return 410
   try {
-    const details = webpush.generateRequestDetails(device, kind, {
+    const details = webpush.generateRequestDetails(device, payload, {
       TTL: 3600, vapidDetails: { subject: 'https://www.skeyapp.com', publicKey, privateKey },
     })
     const response = await fetch(device.endpoint, {
@@ -44,7 +44,7 @@ async function dispatch() {
   let failed = 0
   for (let i = 0; i < jobs.length; i += 8) {
     await Promise.all(jobs.slice(i,i+8).map(async job => {
-      const status = await send(job, job.kind)
+      const status = await send(job, JSON.stringify({ kind: job.kind, eventId: job.event_id }))
       if (status === 404 || status === 410) {
         await admin.from('web_push_devices').delete().eq('id',job.device_id)
       } else if (status >= 200 && status < 300) {

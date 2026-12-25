@@ -62,7 +62,11 @@ export function hydrateData(data: Partial<AppData>, fallbackData: AppData = defa
 
 function normalizeData(data: Partial<AppData>, fallbackData: AppData = defaultData): AppData {
   const base = structuredClone(fallbackData)
+  const archivedFamilyAccountIds = data.archivedFamilyAccountIds?.length
+    ? [...new Set(data.archivedFamilyAccountIds)].sort()
+    : undefined
   const accounts = mergeMissingById(data.accounts, base.accounts)
+    .filter((account) => account.scope !== 'family' || !archivedFamilyAccountIds?.includes(account.id))
   const deletedTagIds = data.deletedTagIds ?? []
   const deletedCategoryIds = data.deletedCategoryIds ?? []
   const deletedBeneficiaryIds = data.deletedBeneficiaryIds ?? []
@@ -73,6 +77,7 @@ function normalizeData(data: Partial<AppData>, fallbackData: AppData = defaultDa
     version: 3,
     defaultMovementAccountIds: data.defaultMovementAccountIds ?? {},
     accounts,
+    archivedFamilyAccountIds,
     categories: mergeMissingById(data.categories, base.categories).filter((item) => !deletedCategoryIds.includes(item.id)),
     deletedCategoryIds,
     beneficiaries: mergeMissingById(data.beneficiaries, base.beneficiaries).filter((item) => !deletedBeneficiaryIds.includes(item.id)),
@@ -120,6 +125,7 @@ export function mergeAppData(remote: Partial<AppData>, local: AppData, fallbackD
     settlementVisibility: { ...remoteData.settlementVisibility, ...local.settlementVisibility },
     mobileNavigation: { ...remoteData.mobileNavigation, ...local.mobileNavigation },
     defaultMovementAccountIds: { ...(remoteData.defaultMovementAccountIds ?? {}), ...(local.defaultMovementAccountIds ?? {}) },
+    archivedFamilyAccountIds: [...new Set([...(remoteData.archivedFamilyAccountIds ?? []), ...(local.archivedFamilyAccountIds ?? [])])],
     accounts: mergePreferredById(local.accounts, remoteData.accounts),
     categories: mergePreferredById(local.categories, remoteData.categories),
     deletedCategoryIds: [...new Set([...(local.deletedCategoryIds ?? []), ...(remoteData.deletedCategoryIds ?? [])])],

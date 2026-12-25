@@ -1,3 +1,4 @@
+import { isFamilyAccount } from './accounts'
 import type { AppData, Category, FamilyMembershipSnapshot, Loan, Movement, MovementSplit, MovementType, Reimbursement, UserId } from '../types'
 
 export interface MovementAllocation {
@@ -93,8 +94,7 @@ export function sharedMovementAmount(movement: Movement) {
 }
 
 export function movementHasSharedPortion(data: AppData, movement: Movement) {
-  const account = data.accounts.find((item) => item.id === movement.accountId)
-  return account?.scope === 'family' || sharedMovementAmount(movement) > 0
+  return isFamilyAccount(data, movement.accountId) || sharedMovementAmount(movement) > 0
 }
 
 export function reimbursementIsConfirmed(reimbursement: Reimbursement) {
@@ -118,8 +118,7 @@ export function sharedBalance(data: AppData, userId: UserId, members: number | U
     if (!memberCount) continue
     const personalShare = 1 / memberCount
     const otherMembersShare = (memberCount - 1) / memberCount
-    const account = data.accounts.find((item) => item.id === movement.accountId)
-    if (account?.scope === 'family') continue
+    if (isFamilyAccount(data, movement.accountId)) continue
     const settlementAmount = sharedMovementAmount(movement)
     if (settlementAmount <= 0) continue
     const direction = movement.type === 'expense' ? 1 : -1
@@ -129,8 +128,7 @@ export function sharedBalance(data: AppData, userId: UserId, members: number | U
   }
   for (const item of data.reimbursements) {
     if (!reimbursementIsConfirmed(item)) continue
-    const destination = item.workDescription ? undefined : data.accounts.find((account) => account.id === item.toAccountId)
-    if (destination?.scope === 'family') {
+    if (!item.workDescription && isFamilyAccount(data, item.toAccountId)) {
       const memberCount = membershipForRecord(item, userId, members)
       if (!memberCount) continue
       const personalShare = 1 / memberCount
@@ -151,8 +149,8 @@ export function sharedBalance(data: AppData, userId: UserId, members: number | U
   for (const transfer of data.transfers) {
     const source = data.accounts.find((account) => account.id === transfer.fromAccountId)
     const destination = data.accounts.find((account) => account.id === transfer.toAccountId)
-    const sourceIsFamily = source?.scope === 'family'
-    const destinationIsFamily = destination?.scope === 'family'
+    const sourceIsFamily = isFamilyAccount(data, transfer.fromAccountId)
+    const destinationIsFamily = isFamilyAccount(data, transfer.toAccountId)
     if (sourceIsFamily === destinationIsFamily) continue
     const memberCount = membershipForRecord(transfer, userId, members)
     if (!memberCount) continue
@@ -187,8 +185,7 @@ export function reimbursementPlan(data: AppData, userId: UserId, memberIds: User
   const ownDebt = Math.max(0, -sharedBalance(data, userId, memberIds))
   const pendingPersonal = data.reimbursements.filter((item) => {
     if (item.status !== 'pending') return false
-    const destination = data.accounts.find((account) => account.id === item.toAccountId)
-    return destination?.scope !== 'family'
+    return !isFamilyAccount(data, item.toAccountId)
   })
   const pendingOutbound = pendingPersonal
     .filter((item) => item.fromId === userId)
@@ -314,7 +311,7 @@ export function categorySpentForMonth(data: AppData, categoryId: string, month: 
   const total = data.movements.reduce((sum, movement) => {
     if (movement.type !== 'expense' || movement.excludeFromReports || !movement.date.startsWith(month)) return sum
     if (category.scope === 'personal' && movement.authorId !== userId) return sum
-    const accountIsFamily = data.accounts.find((account) => account.id === movement.accountId)?.scope === 'family'
+    const accountIsFamily = isFamilyAccount(data, movement.accountId)
     const matching = movementAllocations(movement).filter((allocation) =>
       allocation.categoryId === categoryId
       && !allocation.excludeFromReports
@@ -360,8 +357,7 @@ export function sharedExpensesByMember(data: AppData, memberIds: UserId[], month
   const totals = new Map(memberIds.map((memberId) => [memberId, 0]))
   for (const movement of data.movements) {
     if (movement.excludeFromReports || movement.type !== 'expense' || !movement.date.startsWith(month)) continue
-    const account = data.accounts.find((item) => item.id === movement.accountId)
-    if (account?.scope === 'family' || !totals.has(movement.memberId)) continue
+    if (isFamilyAccount(data, movement.accountId) || !totals.has(movement.memberId)) continue
     const amount = sharedMovementAmount(movement)
     if (amount <= 0) continue
     totals.set(movement.memberId, roundMoney((totals.get(movement.memberId) ?? 0) + amount))
@@ -373,10 +369,10 @@ export function totalsByCategory(data: AppData, movements: Movement[], sharedOnl
   const totals = new Map<string, number>()
   for (const movement of movements) {
     if (movement.excludeFromReports) continue
-    const account = data.accounts.find((item) => item.id === movement.accountId)
+    const accountIsFamily = isFamilyAccount(data, movement.accountId)
     for (const allocation of movementAllocations(movement)) {
       if (allocation.excludeFromReports) continue
-      if (sharedOnly && account?.scope !== 'family' && !allocation.shared) continue
+      if (sharedOnly && !accountIsFamily && !allocation.shared) continue
       totals.set(allocation.categoryId, (totals.get(allocation.categoryId) ?? 0) + allocation.amount)
     }
   }

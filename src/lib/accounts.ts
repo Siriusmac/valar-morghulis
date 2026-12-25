@@ -1,5 +1,11 @@
 import type { AppData } from '../types'
 
+export function isFamilyAccount(data: AppData, id?: string) {
+  if (!id) return false
+  const account = data.accounts.find((item) => item.id === id)
+  return account ? account.scope === 'family' : data.archivedFamilyAccountIds?.includes(id) === true
+}
+
 export type AccountDeletionMode = 'keep' | 'delete' | 'reassign'
 
 const accountReferenceFields = [
@@ -68,6 +74,9 @@ export function deleteAccountData(
   return {
     ...current,
     defaultMovementAccountIds,
+    archivedFamilyAccountIds: mode === 'keep' && isFamilyAccount(current, accountId)
+      ? [...new Set([...(current.archivedFamilyAccountIds ?? []), accountId])].sort()
+      : current.archivedFamilyAccountIds,
     accounts: current.accounts.filter((account) => account.id !== accountId),
     movements: updateRecords(current.movements),
     scheduledPayments: updateRecords(current.scheduledPayments),

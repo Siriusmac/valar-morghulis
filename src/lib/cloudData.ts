@@ -1,3 +1,4 @@
+import { isFamilyAccount } from './accounts'
 import { movementAllocations, movementHasSharedPortion } from './calculations'
 import { deleteDirectoryData, type DirectoryDeletionKind } from './directories'
 import { hydrateData } from './storage'
@@ -52,8 +53,7 @@ function familyCopy<T extends Category | Beneficiary | Sender | Tag>(item: T): T
 
 function sanitizedSharedMovement(data: AppData, movement: Movement): Movement | null {
   if (!movementHasSharedPortion(data, movement)) return null
-  const account = data.accounts.find((item) => item.id === movement.accountId)
-  if (account?.scope === 'family' || !movement.splits?.length) return structuredClone(movement)
+  if (isFamilyAccount(data, movement.accountId) || !movement.splits?.length) return structuredClone(movement)
 
   const sharedAllocations = movementAllocations(movement).filter((item) => item.shared)
   if (!sharedAllocations.length) return null
@@ -169,6 +169,9 @@ function applyServerMembershipSnapshots<T extends FamilyMembershipSnapshot & { i
 
 export function buildCloudPersistence(data: AppData, userId: UserId, members: User[] = []): CloudPersistencePayload {
   const familyAccountIds = new Set(data.accounts.filter((item) => item.scope === 'family').map((item) => item.id))
+  for (const id of data.archivedFamilyAccountIds ?? []) {
+    if (isFamilyAccount(data, id)) familyAccountIds.add(id)
+  }
   const ownMovements = data.movements.filter((item) => item.authorId === userId)
   const ownSharedMovements = ownMovements
     .flatMap((item) => {
@@ -217,6 +220,7 @@ export function buildCloudPersistence(data: AppData, userId: UserId, members: Us
   return {
     privateData: {
       ...data,
+      archivedFamilyAccountIds: undefined,
       settlementVisibility: data.settlementVisibility?.[userId] ? { [userId]: data.settlementVisibility[userId] } : undefined,
       mobileNavigation: data.mobileNavigation?.[userId] ? { [userId]: data.mobileNavigation[userId] } : undefined,
       accounts: data.accounts.filter((item) => item.scope === 'personal' && item.ownerId === userId),
@@ -238,6 +242,7 @@ export function buildCloudPersistence(data: AppData, userId: UserId, members: Us
       version: 3,
       defaultMovementAccountIds: data.defaultMovementAccountIds ?? {},
       accounts: [],
+      archivedFamilyAccountIds: data.archivedFamilyAccountIds,
       categories: [],
       beneficiaries: [],
       senders: [],
@@ -272,6 +277,7 @@ export function mergePrivateCloudData(
     ...personal,
     version: 3,
     defaultMovementAccountIds: { ...(personal.defaultMovementAccountIds ?? {}), ...(family.defaultMovementAccountIds ?? {}) },
+    archivedFamilyAccountIds: family.archivedFamilyAccountIds,
     accounts: mergeById(personal.accounts ?? [], family.accounts ?? []),
     categories: mergeById(personal.categories ?? [], family.categories ?? []),
     beneficiaries: mergeById(personal.beneficiaries ?? [], family.beneficiaries ?? []),
@@ -303,6 +309,7 @@ export function mergeCloudPersistence(
   privateData: Partial<AppData> | null,
   records: SharedRecord[],
   fallback: AppData,
+  archivedFamilyAccountIds?: string[],
 ) {
   const shared = {
     categories: [] as Category[],
@@ -345,6 +352,7 @@ export function mergeCloudPersistence(
   const merged = hydrateData({
     ...personal,
     version: 3,
+    archivedFamilyAccountIds: archivedFamilyAccountIds ?? personal.archivedFamilyAccountIds,
     categories: mergeById(personal.categories ?? [], shared.categories),
     beneficiaries: mergeById(personal.beneficiaries ?? [], shared.beneficiaries),
     senders: mergeById(personal.senders ?? [], shared.senders),

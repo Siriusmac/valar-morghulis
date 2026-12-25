@@ -326,6 +326,7 @@ export interface AppData {
   mobileNavigation?: Record<UserId, PageId[]>
   defaultMovementAccountIds?: Record<string, string>
   accounts: Account[]
+  archivedFamilyAccountIds?: string[]
   categories: Category[]
   deletedCategoryIds?: string[]
   beneficiaries: Beneficiary[]

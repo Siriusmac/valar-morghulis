@@ -518,6 +518,77 @@ describe('cloud save lifecycle on mobile', () => {
     expect(save.mock.calls.slice(1).every(([snapshot]) => snapshot.movements.length === 0)).toBe(true)
   })
 
+  const queueRealtimeBurst = async () => {
+    let notify!: () => void
+    context.cloud!.subscribeToSharedData = (onChange) => {
+      notify = onChange
+      return () => {}
+    }
+    render(<App />)
+    await screen.findByText('Sincronizzato')
+    const read = deferred<AppData>()
+    load.mockImplementationOnce(() => read.promise)
+    fireEvent(window, new Event('focus'))
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
+    vi.useFakeTimers()
+    try {
+      for (let i = 0; i < 3; i++) {
+        notify()
+        await act(async () => { await vi.advanceTimersByTimeAsync(250) })
+      }
+      expect(load).toHaveBeenCalledTimes(2)
+    } finally { vi.useRealTimers() }
+    return read
+  }
+
+  it('coalesces realtime events during a read and immediately applies the latest snapshot once', async () => {
+    const read = await queueRealtimeBurst()
+    remote = { ...remote, tags: [{ id: 'latest', name: 'Ultimo', scope: 'personal', color: '#123456' }] }
+    await act(async () => read.resolve({ ...remote, tags: [{ ...remote.tags[0], name: 'Primo' }] }))
+    expect(load).toHaveBeenCalledTimes(3)
+    expect(readLocal().tags).toEqual(remote.tags)
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('does not turn a failed realtime follow-up into a retry loop', async () => {
+    const read = await queueRealtimeBurst()
+    load.mockRejectedValueOnce(new Error('offline'))
+    await act(async () => read.resolve(structuredClone(remote)))
+    expect(load).toHaveBeenCalledTimes(3)
+    await act(async () => { fireEvent(window, new Event('focus')) })
+    expect(load).toHaveBeenCalledTimes(4)
+    expect(screen.getByText('Sincronizzato')).toBeTruthy()
+  })
+
+  it('defers the queued realtime read until local changes are acknowledged', async () => {
+    const read = await queueRealtimeBurst()
+    const write = deferred<void>()
+    save.mockImplementationOnce(async (data) => { await write.promise; remote = structuredClone(data) })
+    await add(1)
+    await act(async () => read.resolve(structuredClone(remote)))
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    expect(load).toHaveBeenCalledTimes(2)
+    await act(async () => write.resolve())
+    expect(load).toHaveBeenCalledTimes(3)
+    expect(readLocal().movements[0].id).toBe('phone-1')
+    expect(readPendingCloudSave(activeKey())).toBeNull()
+  })
+
+  it('protects a draft when the queued realtime read reveals a change', async () => {
+    const read = await queueRealtimeBurst()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Aggiungi movimento' })[0])
+    const draft = await screen.findByLabelText('Bozza non confermata') as HTMLInputElement
+    fireEvent.input(draft, { target: { value: 'In corso' } })
+    const original = structuredClone(remote)
+    remote = { ...remote, tags: [{ id: 'changed', name: 'Nuovo', scope: 'personal', color: '#123456' }] }
+    await act(async () => read.resolve(original))
+    expect(load).toHaveBeenCalledTimes(3)
+    expect(screen.getByText('Salvataggi sospesi per proteggere i dati')).toBeTruthy()
+    expect(draft.value).toBe('In corso')
+    expect(draft.closest('[inert]')).not.toBeNull()
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it('allows saving during an unchanged background read without a false conflict', async () => {
     render(<App />)
     await screen.findByText('Sincronizzato')

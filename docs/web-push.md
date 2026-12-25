@@ -1,10 +1,10 @@
 # Notifiche Web Push di sKey
 
-Canale separato da APNs nativo. Il browser si iscrive soltanto dopo un clic nelle impostazioni. Sullo schermo bloccato si vede il tipo di avviso. Il server invia esclusivamente un codice evento, senza dati contabili, identificativi di persone o token di invito.
+Canale separato da APNs nativo. Il browser si iscrive soltanto dopo un clic nelle impostazioni. Sullo schermo bloccato si vede il tipo di avviso. Il server invia il tipo di evento e un UUID opaco di consegna, senza dati contabili, identificativi di persone o token di invito.
 
 ## Attivazione in produzione
 
-1. Applicare la migrazione `supabase/migrations/20261225190000_web_push.sql` dopo quelle precedenti. Verificare che soltanto il ruolo di servizio possa accedere a dispositivi, consegne e funzione di prenotazione.
+1. Applicare la migrazione `supabase/migrations/20261225190000_web_push.sql` e poi `20261225211000_web_push_events.sql` rispettando l’ordine delle migrazioni. Prima di aggiornare la funzione controllare che `claim_web_push` restituisca anche `event_id`. Verificare che soltanto il ruolo di servizio possa accedere a dispositivi, consegne e funzione di prenotazione.
 2. Generare una coppia VAPID una sola volta con `npx web-push@3.6.7 generate-vapid-keys` in un terminale privato e una chiave casuale dedicata con `openssl rand -hex 32`. Conservare i valori nel gestore dei segreti. La rotazione VAPID richiede una nuova iscrizione dei dispositivi.
 3. In Supabase Edge Functions → Secrets salvare `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY` e `WEB_PUSH_CRON_KEY`. In Vault salvare lo stesso valore cron come `skey_push_cron` e l’URL completo della funzione come `skey_push_url` (`https://<project-ref>.supabase.co/functions/v1/web-push`). Non inserire i segreti in variabili VITE, log, commit o query memorizzate nella cronologia.
 4. Pubblicare solo questa funzione con `supabase functions deploy web-push --no-verify-jwt`. La funzione gestisce internamente i due accessi. Verifica utente e MFA per le azioni del browser. Accetta la distribuzione automatica solo con la chiave privata del job in `x-skey-cron`. Non cambiare le altre funzioni.
