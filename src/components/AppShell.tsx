@@ -1,5 +1,5 @@
 import {
-  BookOpen, Building2, CalendarClock, CheckCircle2, CloudOff, ContactRound, CreditCard, Download, Gauge, HandCoins, LayoutDashboard,
+  BookOpen, Building2, CalendarClock, CheckCircle2, CloudOff, ContactRound, CreditCard, Gauge, HandCoins, LayoutDashboard,
   LoaderCircle, LogOut, Moon, Sun, Menu, Plus, ReceiptText, RefreshCw, SearchCheck, Tag, Tags, X,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
@@ -37,13 +37,12 @@ interface Props {
   contactsEnabled?: boolean
   syncStatus?: CloudSyncStatus
   onRetrySync?: () => void
-  onDownloadRecovery?: () => void
   onPageChange: (page: PageId) => void
   onAddMovement: () => void
   onLogout: () => void
 }
 
-export function AppShell({ children, page, user, mobilePages, onMobilePagesChange, registeredUserCount, contactsEnabled = false, syncStatus, onRetrySync, onDownloadRecovery, onPageChange, onAddMovement, onLogout }: Props) {
+export function AppShell({ children, page, user, mobilePages, onMobilePagesChange, registeredUserCount, contactsEnabled = false, syncStatus, onRetrySync, onPageChange, onAddMovement, onLogout }: Props) {
   const choices = items.filter(item => item.id !== 'contacts' || contactsEnabled)
   const selected = validBar(mobilePages, choices)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -126,7 +125,6 @@ export function AppShell({ children, page, user, mobilePages, onMobilePagesChang
           <button className="icon-button menu-button" onClick={openMenu} aria-label="Apri menu" aria-expanded={menuOpen} aria-controls={drawerId}><Menu aria-hidden="true" /></button>
           <div className="mobile-brand"><Brand compact /></div>
           {syncStatus ? <SyncIndicator status={syncStatus} onRetry={onRetrySync} /> : null}
-          {onDownloadRecovery ? <button className="icon-button" aria-label="Scarica ultima copia di recupero" title="Scarica ultima copia di recupero" onClick={onDownloadRecovery}><Download /></button> : null}
           <button type="button" className="theme-toggle" aria-label="Cambia aspetto" title="Cambia aspetto" onClick={toggleAppearance}><Moon /><Sun /></button>
           <button className="button button--primary topbar__action" onClick={onAddMovement}><Plus /> <span>Aggiungi movimento</span></button>
         </header>

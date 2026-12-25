@@ -8,6 +8,10 @@
   from { opacity: .15; translate: -16px 0; }
   to { opacity: 1; translate: 0 0; }
 }
+@keyframes row-enter {
+  from { opacity: .12; translate: 0 -7px; }
+  to { opacity: 1; translate: 0 0; }
+}
 @keyframes grow-column { from { scale: 1 0; } to { scale: 1 1; } }
 @keyframes grow-row { from { scale: 0 1; } to { scale: 1 1; } }
 @keyframes sweep-needle { from { transform: rotate(-90deg); } }
@@ -17,6 +21,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .composer-choice--enter .movement-type button {
+    animation: panel-enter 340ms cubic-bezier(.2,.72,.24,1) backwards;
+  }
+  .composer-choice--enter .movement-type button:nth-child(2) { animation-delay: 55ms; }
+  .composer-choice--enter .movement-type button:nth-child(3) { animation-delay: 110ms; }
+  .composer-choice--enter .movement-type button:nth-child(4) { animation-delay: 165ms; }
+  .composer-choice--enter .movement-type button:focus-visible { animation: none; }
+  [data-enter="row"][data-waiting] { opacity: .12; }
+  [data-enter="row"]:not([data-waiting]) {
+    animation: row-enter 280ms cubic-bezier(.2,.72,.24,1) var(--enter-delay, 0ms) backwards;
+  }
   [data-enter="panel"] {
     animation: panel-enter 350ms cubic-bezier(.2,.72,.24,1) var(--enter-delay, 0ms) backwards;
   }
@@ -45,7 +60,7 @@
   .budget-gauge[data-waiting] .budget-gauge__needle {
     animation-play-state: paused;
   }
-  [data-enter="panel"]:focus-within {
+  :is([data-enter="panel"], [data-enter="row"]):focus-within {
     opacity: 1 !important;
     translate: none !important;
   }

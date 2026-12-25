@@ -863,6 +863,22 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
   }
 
   const common = { data, user, personalOnly: Boolean(cloud?.personalMode), onShowMovements: showMovements }
+  const downloadLocalCopy = (snapshot: AppData = currentData.current) => {
+    const blob = new Blob([JSON.stringify({ savedAt: new Date().toISOString(), data: snapshot }, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url; anchor.download = `skey-copia-locale-${todayISO()}.json`; anchor.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  const downloadRecoveryArchive = () => {
+    if (!localArchives.length) { downloadLocalCopy(recoveryCopy); return }
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 'skey-local-recovery', version: 1, archives: localArchives, latestCopy: recoveryCopy }, null, 2)], { type: 'application/json' }))
+    const anchor = document.createElement('a')
+    anchor.href = url; anchor.download = `skey-archivio-recupero-${todayISO()}.json`; anchor.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   const content = page === 'dashboard' ? <Dashboard data={data} user={user} members={appUsers} contacts={contacts} purchases={contactData.purchases} onNavigate={setPage} onReimburse={() => setModal({ type: 'reimburse' })} onUpdateCategory={(category) => setData((current) => ({ ...current, categories: current.categories.map((item) => item.id === category.id ? category : item) }))} workspace={cloud ? {
     familyId: cloud.familyId,
     families: cloud.families,
@@ -911,7 +927,7 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
     : page === 'search-reports' ? <SearchReportsPage data={data} user={user} onRepeatMovement={repeatMovement} onEditMovement={(movement) => setModal({ type: 'movement', movement })} onDeleteMovement={deleteMovement} onDeleteReport={(reportId) => setData((current) => ({ ...current, searchReports: current.searchReports.filter((report) => report.id !== reportId) }))} onSaveReport={(report) => setData((current) => ({ ...current, searchReports: current.searchReports.some((item) => item.id === report.id) ? current.searchReports.map((item) => item.id === report.id ? report : item) : [...current.searchReports, report] }))} />
     : page === 'contacts' && cloud ? <ContactsPage data={data} user={user} contacts={contacts} invitations={contactData.invitations} purchases={contactData.purchases} onInvite={sendContactInvite} onWithdrawInvitation={withdrawContactInvite} onRemove={deleteContact} onRespond={respondToPurchase} onShowMovements={showMovements} />
     : page === 'guide' ? <GuidePage />
-    : <AccountSettings user={user} cloud={cloud} data={data} personalOnly={Boolean(cloud?.personalMode)} defaultMovementAccountId={defaultMovementAccountId} onDefaultMovementAccountChange={setDefaultMovementAccount} />
+    : <AccountSettings user={user} onDownloadRecovery={recoveryCopy || localArchives.length ? downloadRecoveryArchive : undefined} cloud={cloud} data={data} personalOnly={Boolean(cloud?.personalMode)} defaultMovementAccountId={defaultMovementAccountId} onDefaultMovementAccountChange={setDefaultMovementAccount} />
 
   const detailMovements = modal?.type === 'details' ? visibleMovements(data, user.id).filter(modal.filter).toSorted((a, b) => b.date.localeCompare(a.date)) : []
   const detailTransfers = modal?.type === 'details'
@@ -926,13 +942,6 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
         + detailTransfers.reduce((sum, transfer) => sum + (modal.transferAmount?.(transfer) ?? 0), 0)
     : 0
   const detailDates = [...detailMovements.map((movement) => movement.date), ...detailTransfers.map((transfer) => transfer.date)].toSorted()
-  const downloadLocalCopy = (snapshot: AppData = currentData.current) => {
-    const blob = new Blob([JSON.stringify({ savedAt: new Date().toISOString(), data: snapshot }, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url; anchor.download = `skey-copia-locale-${todayISO()}.json`; anchor.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
   const recoverLatest = async () => {
     if (!cloud || !storageKey || checkingRemote) return
     setCheckingRemote(true); setRecoveryError('')
@@ -999,19 +1008,12 @@ function FinanceApp({ cloud }: { cloud?: FamilySession }) {
       setRecoveryError('Riparazione non completata. Le copie non archiviate non vengono eliminate e nessun vecchio movimento viene inviato al server. Conserva il file scaricato: verifica connessione e spazio disponibile prima di riprovare.')
     } finally { setCheckingRemote(false) }
   }
-  const downloadRecoveryArchive = () => {
-    if (!localArchives.length) { downloadLocalCopy(recoveryCopy); return }
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 'skey-local-recovery', version: 1, archives: localArchives, latestCopy: recoveryCopy }, null, 2)], { type: 'application/json' }))
-    const anchor = document.createElement('a')
-    anchor.href = url; anchor.download = `skey-archivio-recupero-${todayISO()}.json`; anchor.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
   return <>
     <SyncProtection conflict={cloudSyncStatus === 'conflict'} checking={Boolean(cloud && checkingRemote)} error={recoveryError} storageIssue={storageIssue} onDownload={() => downloadLocalCopy()} onReload={() => void recoverLatest()} onRepair={() => void repairLocalSpace()} />
     <div key={viewGeneration} inert={Boolean(cloud && (checkingRemote || cloudSyncStatus === 'conflict')) || undefined} onInputCapture={(event) => { if ((event.target as Element).closest('[role="dialog"]')) { inputDirty.current = true; inputEpoch.current++ } }}>
     <AppShell page={page} user={user} mobilePages={data.mobileNavigation?.[user.id]} onMobilePagesChange={ids => {
       setData(current => ({ ...current, mobileNavigation: { ...current.mobileNavigation, [user.id]: ids } }))
-    }} registeredUserCount={cloud ? undefined : appUsers.length} contactsEnabled={Boolean(cloud)} syncStatus={cloud ? cloudSyncStatus : undefined} onDownloadRecovery={recoveryCopy || localArchives.length ? downloadRecoveryArchive : undefined} onRetrySync={() => { if (storageKey && readPendingCloudSave(storageKey)) void flushCloudSave.current(); else void refreshRemoteData.current().catch(() => { remoteRefreshPending.current = true }) }} onPageChange={setPage} onAddMovement={() => setModal({ type: 'movement' })} onLogout={logout}>
+    }} registeredUserCount={cloud ? undefined : appUsers.length} contactsEnabled={Boolean(cloud)} syncStatus={cloud ? cloudSyncStatus : undefined} onRetrySync={() => { if (storageKey && readPendingCloudSave(storageKey)) void flushCloudSave.current(); else void refreshRemoteData.current().catch(() => { remoteRefreshPending.current = true }) }} onPageChange={setPage} onAddMovement={() => setModal({ type: 'movement' })} onLogout={logout}>
       <Suspense fallback={<FeatureLoading />}>{content}</Suspense>
     </AppShell>
     {modal?.type === 'movement' ? <Modal title={modal.repeat ? 'Ripeti movimento' : modal.recurringId ? 'Conferma movimento ricorrente' : modal.movement ? 'Modifica movimento' : 'Nuovo movimento'} onClose={() => setModal(modal.returnTo ?? null)} wide compactChoice={!modal.movement && !modal.repeat && !modal.initialType && !modal.initialComposerType}><Suspense fallback={<FeatureLoading compact />}><MovementForm data={data} user={user} memberCount={appUsers.length} familyName={cloud?.familyName} initial={modal.movement} prefill={modal.repeat} initialType={modal.initialType} initialComposerType={modal.initialComposerType} defaultAccountId={modal.movement ? undefined : defaultMovementAccountId} personalOnly={cloud?.personalMode} contacts={contacts} members={appUsers} onCommissionedPurchase={modal.movement ? undefined : submitCommissionedPurchase} onSelectTransfer={modal.movement ? undefined : () => setModal({ type: 'transfer' })} onRequireBankInstitution={requestBankInstitution} onSave={saveMovement} onDelete={modal.recurringId ? undefined : deleteMovement} onCancel={() => setModal(modal.returnTo ?? null)} /></Suspense></Modal> : null}

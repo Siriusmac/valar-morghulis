@@ -51,8 +51,8 @@ attende il commit e rilegge l’archivio completo per verificarne l’identità.
 Solo dopo verifica che le chiavi non siano cambiate e libera quelle archiviate,
 ricreando la cache con i dati del server. Non cancella movimenti sul server e
 non reinvia vecchie copie. Non tocca token di autenticazione, altri utenti o
-altre famiglie. L’archivio resta esportabile dopo la riapertura con “Scarica
-ultima copia di recupero”; il nuovo JSON include le copie raw e non è un’importazione
+altre famiglie. L’archivio resta esportabile dopo la riapertura da Impostazioni →
+Copia di recupero → “Scarica copia”; il nuovo JSON include le copie raw e non è un’importazione
 automatica nell’app. È un file finanziario riservato, da conservare con cura.
 
 Se il browser non consente nemmeno di conservare/verificare l’archivio separato,

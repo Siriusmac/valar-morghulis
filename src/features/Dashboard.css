@@ -15,7 +15,10 @@
 .home-link svg { width: 17px; }
 .home-grid { display: grid; gap: 26px 36px; grid-template-columns: minmax(0, .85fr) minmax(0,1.15fr); align-items: start; }
 .home-grid > * { min-width: 0; }
-.home-overview { display: grid; gap: 24px; }
+.home-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.home-overview:has(> .home-choice) { gap: 16px; }
+.home-overview > .home-choice { justify-self: start; }
+.home-choice + :is(.home-balance, .home-private) { padding-top: 0; }
 .home-balance, .home-private { padding: 16px 0 0; }
 .home-balance p { font-size: 1.18rem; font-weight: 550; }
 .home-balance strong { display: block; font-size: clamp(2.35rem,4vw,3.8rem); margin: 3px 0 6px; letter-spacing: -.04em; line-height: 1.16; }

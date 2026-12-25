@@ -89,17 +89,18 @@ export function Dashboard({ data, user, members, contacts = [], purchases = [], 
     <div className="home">
       <header className="home-title">
         <h1>Bacheca</h1>
+        {!workspace?.families.length && <span className="home-greeting">Ciao, {firstName(user.name)}</span>}
+      </header>
+
+      <div className="home-grid">
+      <div className="home-overview">
         {workspace?.families.length ? <label className="home-choice">
           {workspace.personalMode ? <UserRound /> : <UsersRound />}
           <select aria-label="Vista condivisa" value={workspace.familyId} onChange={(event) => void workspace.onSwitch(event.target.value)}>
             <option value={PERSONAL_WORKSPACE_ID}>Solo personale</option>
             {workspace.families.map((family) => <option key={family.id} value={family.id}>{family.name}</option>)}
           </select><ChevronDown />
-        </label> : <span className="home-greeting">Ciao, {firstName(user.name)}</span>}
-      </header>
-
-      <div className="home-grid">
-      <div className="home-overview">
+        </label> : null}
       {workspace?.personalMode ? <section className="home-private">
         <UserRound /><h2>Contabilità personale</h2><p>I tuoi movimenti sono privati. Seleziona una famiglia per consultare le spese condivise.</p>
       </section> : <section className="home-balance" aria-label="Saldo complessivo">
@@ -203,7 +204,7 @@ export function Dashboard({ data, user, members, contacts = [], purchases = [], 
 
       {!workspace?.personalMode ? <section className="home-latest">
         <div className="home-line"><h2>Movimenti condivisi</h2>
-          {shared.length > 4 && <button className="home-link" onClick={() => setVisibleCount(visibleCount >= shared.length ? 4 : visibleCount + 20)}>{visibleCount >= shared.length ? 'Riduci' : 'Mostra altri'}</button>}
+          {shared.length > 4 && <button className="home-link" onClick={() => setVisibleCount(visibleCount >= shared.length ? 4 : visibleCount + 20)}>{visibleCount >= shared.length ? 'Riduci' : <>Mostra altri <ChevronRight /></>}</button>}
         </div>
         <div className="home-list">
           {!shared.length && <p className="home-empty">Qui appariranno i movimenti condivisi.</p>}

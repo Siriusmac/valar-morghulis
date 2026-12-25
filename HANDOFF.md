@@ -2,6 +2,33 @@
 
 Aggiornato il 25 dicembre 2026.
 
+## Bacheca, elenchi e impostazioni — 25 dicembre 2026
+
+Base del rilascio web su `main` al commit `56edc27`, pubblicato su
+[Cloudflare Pages](https://75900fb4.valar-morghulis-web.pages.dev).
+Il progetto di produzione è `skey` su [www.skeyapp.com](https://www.skeyapp.com/).
+Nessuna migrazione o modifica al client Apple.
+
+- In Bacheca il selettore famiglia è sotto il titolo a sinistra. Il saldo
+  resta allineato al grafico. Mostra altri ha la freccia di Gestisci.
+- Le colonne delle Impostazioni hanno spaziature indipendenti. Accesso e
+  sicurezza segue la barra smartphone. Il download è passato dalla barra
+  superiore a Copia di recupero, subito prima di Elimina account. Compare
+  solo se esistono copie locali. Il JSON può contenere dati precedenti
+  all’ultima sincronizzazione. Resta disponibile il download di emergenza
+  in caso di conflitto.
+- Tag, beneficiari e mittenti usano gli indicatori verticali delle categorie.
+  Su smartphone Nuovo ricorrente occupa una riga intera. In Ricerca e report
+  i campi Dal e Al includono la centratura verticale per WebKit.
+- `src/components/pageMotion.ts` e `src/motion.css` gestiscono la comparsa
+  progressiva delle righe visibili anche durante lo scorrimento. Le celle
+  sulla stessa riga entrano insieme. Nuovo movimento usa quattro pulsanti
+  Liquid Glass con ingressi sfalsati. Si rispetta la riduzione del movimento.
+
+Verificati 404 test su 48 file, lint e build cloud. Anteprima Chrome con dati
+demo per Bacheca, elenchi, impostazioni e pulsanti mobili. Resta da controllare
+la resa dei campi data in Safari su iPhone e iPad reali.
+
 ## Allineamento ottico e stato della webapp — 25 dicembre 2026
 
 Il rilascio precedente su [www.skeyapp.com](https://www.skeyapp.com/) è

@@ -165,10 +165,12 @@
 .modal__header { min-height: 68px; height: auto; padding-block: 10px; gap: 10px; }
 .modal__header h2 { font-size: 1.34rem; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .modal__header .icon-button { flex: none; }
-.modal__body .movement-type button { border-radius: 20px; min-height: 88px; }
-.modal__body .movement-type button strong { font-size: 1.25rem; }
-.modal__body .movement-type button small { font-size: .9rem; }
-.composer-choice--enter .movement-type button:nth-child(n) { animation-delay: 0s; }
+.modal--choice:has(.composer-choice) .modal__header h2 {
+  font-family: Caprasimo, Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.3rem, 6vw, 1.7rem);
+}
+
 :root :is(.movement-list,.management-list,.budget-list,.directory-grid,.guide-index,.donut-section,
   .recurring-card,.scheduled-plan,.loan-card,.loan-form,.reimbursement-review,.contact-invitation,
   .inline-form,.budget-editor,.search-report-filters,.search-report-preview,.saved-search-report-grid article,

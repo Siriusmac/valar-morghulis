@@ -8,7 +8,13 @@ const panels = [
   '.guide-intro', '.guide-index', '.guide-chapter', '.empty-state',
 ].join(',')
 const charts = '.donut, .budget-alert-donut, .home-bars, .search-report-chart, .member-spending-chart, .budget-gauge'
-const targets = panels + ',' + charts
+const rows = [
+  '.movement-list > .movement-row', '.directory-grid > article', '.management-list > .management-row',
+  '.budget-list > .budget-row', '.home-list > article', '.scheduled-installments > article',
+  '.donut-legend > div', '.guide-index li', '.family-choice', '.family-member-list > span',
+  '.dashboard-notifications__grid > .dashboard-notification', '.platform-admin-table tbody > tr',
+].join(',')
+const targets = [panels, charts, rows].join(',')
 
 // React ref on the content area. Suspense and on-demand reports can mount after navigation.
 export function observePageMotion(root: HTMLDivElement | null) {
@@ -17,13 +23,25 @@ export function observePageMotion(root: HTMLDivElement | null) {
   const seen = new WeakSet<Element>()
   const viewport = new IntersectionObserver(entries => {
     let order = 0
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting || !root.contains(target)) continue
+    // Cells on the same visual line enter together, even in a multi-column grid.
+    const lists = new Map<Element, { top: number; index: number }>()
+    const visible = entries.filter(entry => entry.isIntersecting && root.contains(entry.target))
+    visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+    for (const { target, boundingClientRect } of visible) {
       viewport.unobserve(target)
       if (seen.has(target)) continue
       seen.add(target)
-      const chart = target.matches(charts)
-      const delay = chart ? 90 : Math.min(order++, 3) * 45
+      const kind = target.getAttribute('data-enter')
+      let delay: number
+      if (kind === 'row' && target.parentElement) {
+        const top = Math.round(boundingClientRect.top)
+        const previous = lists.get(target.parentElement)
+        const index = previous ? previous.index + Number(top !== previous.top) : 0
+        lists.set(target.parentElement, { top, index })
+        delay = Math.min(index * 38, 304)
+      } else {
+        delay = kind === 'chart' ? 90 : Math.min(order++, 3) * 45
+      }
       target.removeAttribute('data-waiting')
       if (target instanceof HTMLElement) target.style.setProperty('--enter-delay', delay + 'ms')
     }
@@ -34,7 +52,7 @@ export function observePageMotion(root: HTMLDivElement | null) {
     const update = (element: Element) => {
       if (seen.has(element)) return
       if (added) {
-        element.setAttribute('data-enter', element.matches(charts) ? 'chart' : 'panel')
+        element.setAttribute('data-enter', element.matches(charts) ? 'chart' : element.matches(rows) ? 'row' : 'panel')
         element.setAttribute('data-waiting', '')
         viewport.observe(element)
       } else {
